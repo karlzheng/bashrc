@@ -27,7 +27,7 @@ function runBuild()
 
 	#local imgDir=/tmp/mdir/appDailyBuild/ali/$(date +%Y%m%d)
 	pushd ${srcDir} || return
-	${HOME}/bashrc/script/ali_repo sync -j12
+	${HOME}/shellrc/script/ali_repo sync -j12
 	if [ -d out ];then
 		/bin/rm out -rf
 	fi

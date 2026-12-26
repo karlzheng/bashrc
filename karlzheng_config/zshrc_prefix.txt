@@ -1,0 +1,3 @@
+if [ -f ~/shellrc/karlzheng_config/.zshrc ];then
+    source ~/shellrc/karlzheng_config/.zshrc
+fi

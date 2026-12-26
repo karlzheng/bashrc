@@ -31,7 +31,7 @@ function syncListedFile()
 function installConfigInNew()
 {
 	ssh ${NEWUSERNAME}@${NEWIP} "cd ~/vimrc;./install.sh"
-	ssh ${NEWUSERNAME}@${NEWIP} "cd bashrc;./install.sh"
+	ssh ${NEWUSERNAME}@${NEWIP} "cd shellrc;./install.sh"
 }
 
 function ssh-copy-id_2NEWIP()

@@ -100,8 +100,8 @@ if [ -f /etc/bash_completion ] && ! shopt -oq posix; then
     . /etc/bash_completion
 fi
 
-if [ -f ~/bashrc/karlzheng_config/mybashrc.sh ];then
+if [ -f ~/shellrc/karlzheng_config/mybashrc.sh ];then
 	# shellcheck source=/dev/null
-	source ~/bashrc/karlzheng_config/mybashrc.sh
+	source ~/shellrc/karlzheng_config/mybashrc.sh
 fi
 

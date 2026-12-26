@@ -1,6 +1,6 @@
 #!/bin/bash
 
-CONF_SUB_DIR="bashrc/karlzheng_config"
+CONF_SUB_DIR="shellrc/karlzheng_config"
 CONF_DIR="${HOME}/${CONF_SUB_DIR}"
 
 function cp_shell_script()
@@ -49,7 +49,20 @@ function add_vim_config()
     fi
 }
 
+function add_dot_zshrc_call()
+{
+	local f="${HOME}/.zshrc"
+	if [ -e "${f}" ];then
+		if ! grep -q "shellrc/karlzheng_config/.zshrc" "${f}";then
+			cat karlzheng_config/zshrc_prefix.txt >> "${f}"
+		fi
+	else
+		cat karlzheng_config/zshrc_prefix.txt > "${f}"
+	fi
+}
+
 add_dot_bashrc_call
+add_dot_zshrc_call
 
 #sudo apt-get update
 #sudo apt-get install vim-gnome

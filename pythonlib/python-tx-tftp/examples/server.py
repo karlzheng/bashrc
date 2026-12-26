@@ -19,7 +19,7 @@ def main():
 
 if __name__ == '__main__':
     dirname = os.path.dirname(sys.argv[0]) + "/.."
-    #sys.path.append("/home/karlzheng/bashrc/pythonlib/python-tx-tftp/")
+    #sys.path.append("/home/karlzheng/shellrc/pythonlib/python-tx-tftp/")
     sys.path.append(dirname)
     print(dirname)
     main()

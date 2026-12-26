@@ -35,7 +35,9 @@ shopt -s dotglob
 shopt -s histappend
 shopt -s histreedit
 shopt -s histverify
-shopt -s lithist
+shopt -u lithist
+shopt -s cmdhist
+export SHELL_SESSION_HISTORY=0
 if [[ $- == *i* ]]; then
 	bind 'set completion-ignore-case on'
 	bind 'set expand-tilde on'
@@ -88,9 +90,10 @@ export BROWSER="$PAGER"
 export D=~/桌面/
 export EDITOR=vim
 export GTAGSFORCECPP=
+HISTFILE="${HISTFILE:-${HOME}/.bash_history}"
 export HISTCONTROL="erasedups:ignoreboth"
 export HISTFILESIZE=5000000
-export HISTIGNORE="c:h:history:ha:hd:he:hi:la:ls:sb"
+unset HISTIGNORE
 export HISTSIZE=5000000
 export LC_MESSAGES="C"
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:./:
@@ -144,7 +147,7 @@ alias mz='make zImage -j32 '
 alias po='popd'
 # shellcheck disable=SC2139
 alias pp="cat -n ${HOME}/dev/${MYUSERNAME}/daily_path"
-alias sb='source ~/bashrc/karlzheng_config/mybashrc.sh'
+alias sb='source ~/shellrc/karlzheng_config/mybashrc.sh'
 alias slog='svn log | tac '
 alias smbmount242='mount |grep -q 242; if [ $? = 0 ];then sudo umount /media/x;fi;sudo smbmount //172.16.10.242/home/svn /media/x/ -o iocharset=utf8,dir_mode=0777,file_mode=0777,username=${MYUSERNAME}'
 alias smbmount242_home='sudo smbmount //172.16.10.242/home/ /media/242/ -o iocharset=utf8,username=${MYUSERNAME},dir_mode=0777,file_mode=0777'
@@ -642,6 +645,7 @@ function et()
 	echo ""
 	read -p "exec ${f} y|n ?" c
 	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+		# shellcheck source=/dev/null
 		source ${f}
 	fi
 }
@@ -654,6 +658,7 @@ function ey()
 		cat ${HOME}/dev/"$(whoami)"/yank.txt
 		read -p "exec y|n ?" c
 		if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+			# shellcheck source=/dev/null
 			source ${HOME}/dev/"$(whoami)"/yank.txt
 			history -s "$(cat ${HOME}/dev/"$(whoami)"/yank.txt | head -n 1)"
 		fi
@@ -1168,8 +1173,8 @@ function gpc()
 	if [ -n "$OLDPWD" ];then
 		local SAVE_OLDPWD="$OLDPWD"
 	fi
-	if [ -d ~/bashrc ];then
-		pushd ~/bashrc || return
+	if [ -d ~/shellrc ];then
+		pushd ~/shellrc || return
 		git pull
 		popd || return
 	fi
@@ -1299,6 +1304,18 @@ function hi()
 		history | tail -n 40
 	else
 		history "$@"
+	fi
+}
+
+function history_dedupe()
+{
+	local hf="${HISTFILE:-${HOME}/.bash_history}"
+	if [ -f "$hf" ] && [ -x ~/shellrc/script/dedupe_history.sh ];then
+		~/shellrc/script/dedupe_history.sh "$hf"
+	fi
+	history -c
+	if [ -f "$hf" ];then
+		history -r "$hf"
 	fi
 }
 
@@ -1614,7 +1631,7 @@ function my_bash_login_auto_exec_func()
 	~/person/scripts/
 	~/bin
 	~/bin/bin
-	~/bashrc/script/
+	~/shellrc/script/
 	~/software/bin
 	~/software/gcc-arm-none-eabi/bin/
 	~/software/arm-eabi-4.6/bin
@@ -1989,7 +2006,7 @@ function sai()
 
 function sallmybashrc()
 {
-	a=("x1" "fw" "dp");for i in "${a[@]}";do echo $i; rcp ~/bashrc/karlzheng_config/mybashrc.sh ${i}:~/bashrc/karlzheng_config/mybashrc.sh;done
+	a=("x1" "fw" "dp");for i in "${a[@]}";do echo $i; rcp ~/shellrc/karlzheng_config/mybashrc.sh ${i}:~/shellrc/karlzheng_config/mybashrc.sh;done
 }
 
 function sbl()
@@ -2188,10 +2205,10 @@ function ssr.restart()
 function sudopath()
 {
 	echo "Are you really want exec: "
-	echo "sudo env PATH=${HOME}/bashrc/script/:$PATH $*"
+	echo "sudo env PATH=${HOME}/shellrc/script/:$PATH $*"
 	read -p "y|n" c
 	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
-		sudo env PATH=${HOME}/bashrc/script/:$PATH "$@"
+		sudo env PATH=${HOME}/shellrc/script/:$PATH "$@"
 	fi
 }
 
@@ -2219,8 +2236,8 @@ function tfind()
 
 function tftps()
 {
-	if [ -e "${HOME}/bashrc/pythonlib/python-tx-tftp/examples/server.py" ];then
-		sudo python ${HOME}/bashrc/pythonlib/python-tx-tftp/examples/server.py
+	if [ -e "${HOME}/shellrc/pythonlib/python-tx-tftp/examples/server.py" ];then
+		sudo python ${HOME}/shellrc/pythonlib/python-tx-tftp/examples/server.py
 	fi
 }
 
@@ -2365,7 +2382,7 @@ function v1()
 function vb()
 {
 	local f=""
-	local f1=~/bashrc/karlzheng_config/mybashrc.sh
+	local f1=~/shellrc/karlzheng_config/mybashrc.sh
 	if [ -e ${f1} ];then
 		f=${f1}
 	fi
@@ -2487,7 +2504,7 @@ function vp()
 	if [ -e ${f1} ];then
 		f="${f} ${f1}"
 	fi
-	local f1=${HOME}/bashrc/karlzheng_config/mypathfunctions.sh
+	local f1=${HOME}/shellrc/karlzheng_config/mypathfunctions.sh
 	if [ -e ${f1} ];then
 		f="${f} ${f1}"
 	fi
@@ -2603,23 +2620,32 @@ function www()
 
 # === Startup Execution and External Sourcing ===
 
-if [ -f ~/bashrc/karlzheng_config/mycommon.sh ];then
-   source ~/bashrc/karlzheng_config/mycommon.sh
+if [ -f ~/shellrc/karlzheng_config/mycommon.sh ];then
+   # shellcheck source=/dev/null
+   source ~/shellrc/karlzheng_config/mycommon.sh
 fi
-if [ -f ~/bashrc/karlzheng_config/adb.bash_complete.sh ];then
-		source	~/bashrc/karlzheng_config/adb.bash_complete.sh
+if [ -f ~/shellrc/karlzheng_config/adb.bash_complete.sh ];then
+		# shellcheck source=/dev/null
+		source	~/shellrc/karlzheng_config/adb.bash_complete.sh
 fi
-if [ -f ~/bashrc/karlzheng_config/mypathfunctions.sh ];then
-		source ~/bashrc/karlzheng_config/mypathfunctions.sh
+if [ -f ~/shellrc/karlzheng_config/mypathfunctions.sh ];then
+		# shellcheck source=/dev/null
+		source ~/shellrc/karlzheng_config/mypathfunctions.sh
 fi
 if [ -e ~/person_tools/func.sh ];then
+	# shellcheck source=/dev/null
 	source ~/person_tools/func.sh
 fi
-if [ -f ~/bashrc/karlzheng_config/mycomplete.sh ];then
-		source ~/bashrc/karlzheng_config/mycomplete.sh
+if [ -f ~/shellrc/karlzheng_config/mycomplete.sh ];then
+		# shellcheck source=/dev/null
+		source ~/shellrc/karlzheng_config/mycomplete.sh
 fi
-if [ -f ~/bashrc/bashcomplete/git-completion.bash ];then
-		source ~/bashrc/bashcomplete/git-completion.bash
+if [ -f ~/shellrc/bashcomplete/git-completion.bash ];then
+		# shellcheck source=/dev/null
+		source ~/shellrc/bashcomplete/git-completion.bash
+fi
+if [[ $- == *i* ]];then
+	history_dedupe >/dev/null 2>&1
 fi
 my_bash_login_auto_exec_func
 if [ -d ~/person_tools/ ];then
@@ -2644,5 +2670,6 @@ export JAVA_HOME=/Applications/Android\ Studio.app/Contents/jre/Contents/Home
 export NDK=/Users/karlzheng/Library/Android/sdk/ndk/27.0.11718014/
 export NDK_BIN=${NDK}/toolchains/llvm/prebuilt/darwin-x86_64/bin/
 if [ -f ~/person_tools/bash.personal.rc ];then
+	# shellcheck source=/dev/null
 	source ~/person_tools/bash.personal.rc
 fi
