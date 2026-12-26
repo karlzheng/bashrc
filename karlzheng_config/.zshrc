@@ -30,10 +30,29 @@ add_path_once "/Applications/Parallels Desktop.app/Contents/MacOS/"
 
 export NVM_DIR="$HOME/.nvm"
 if [ -s "$NVM_DIR/nvm.sh" ];then
-    . "$NVM_DIR/nvm.sh"
-fi
-if [ -s "$NVM_DIR/bash_completion" ] && (( ${+functions[complete]} ));then
-    source "$NVM_DIR/bash_completion"
+    nvm() {
+        unfunction nvm
+        . "$NVM_DIR/nvm.sh"
+        if [ -s "$NVM_DIR/bash_completion" ] && (( ${+functions[complete]} ));then
+            source "$NVM_DIR/bash_completion"
+        fi
+        nvm "$@"
+    }
+    _nvm_def=$(cat "$NVM_DIR/alias/default" 2>/dev/null)
+    if [ -n "$_nvm_def" ];then
+        _nvm_bin=$(ls -d "$NVM_DIR"/versions/node/v${_nvm_def#v}*/bin 2>/dev/null | sort -V | tail -1)
+    fi
+    if [ -z "$_nvm_bin" ];then
+        _nvm_bin=$(ls -d "$NVM_DIR"/versions/node/v*/bin 2>/dev/null | sort -V | tail -1)
+    fi
+    if [ -n "$_nvm_bin" ];then
+        _nvm_path=":${PATH}:"
+        _nvm_path="${_nvm_path//:${_nvm_bin}:/:}"
+        _nvm_path="${_nvm_path#:}"
+        export PATH="${_nvm_bin}:${_nvm_path%:}"
+        unset _nvm_path
+    fi
+    unset _nvm_def _nvm_bin
 fi
 
 export PICO_SDK_PATH=${PICO_SDK_PATH:-$HOME/src/study/mcu/pico-sdk}

@@ -7,15 +7,18 @@ fi
 
 # bash-compatible shell options for ported functions
 setopt KSH_ARRAYS SH_WORD_SPLIT NO_NOMATCH NO_EQUALS INTERACTIVE_COMMENTS EXTENDED_GLOB
-setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_SAVE_NO_DUPS HIST_SAVE_BY_COPY
-unsetopt APPEND_HISTORY
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_SAVE_NO_DUPS HIST_SAVE_BY_COPY APPEND_HISTORY
 export SHELL_SESSION_HISTORY=0
+export SHELL_SESSIONS_DISABLE=1
+autoload -Uz add-zsh-hook
+add-zsh-hook -d precmd shell_session_history_check 2>/dev/null
+add-zsh-hook -d zshexit shell_session_update 2>/dev/null
 
 # completion system: native compinit for zsh completions (git etc.) and bashcompinit for -F handlers
 if true; then
 	if (( ! ${+functions[compdef]} ));then
 		autoload -Uz compinit
-		compinit -D 2>/dev/null
+		compinit -C 2>/dev/null
 	fi
 	if (( ! ${+functions[complete]} ));then
 		autoload -U bashcompinit
@@ -29,31 +32,64 @@ unset MAILCHECK
 setopt DOT_GLOB HIST_VERIFY
 
 if [[ $- == *i* ]]; then
+	bindkey -e
 	[[ -t 0 ]] && stty -ixon
 	zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
-	bindkey 'n' 'history-search-forward'
-	bindkey 'p' 'history-search-backward'
-	bindkey 'w' 'backward-kill-word'
-	bindkey '/' 'menu-complete'
-	bindkey -s 'a' '"grep "" * --color -rHniI|grep -v ^tags|grep -v ^cscopef'
-	bindkey -s 'c' '"$(!!)'
-	bindkey -s 'e' '"$()'
-	bindkey -s 'f' '"$(fa)'
-	bindkey -s 'g' '"$(fb)'
-	bindkey -s 'h' '"--help'
-	bindkey -s 'm' '"grep mei Makefile'
-	bindkey -s 'n' '" 2>&1 > /dev/null'
-	bindkey -s 'r' '"$(lf)'
-	bindkey -s 't' '" 2>&1 3>&1 |tee ~/tmp/tee.log '
-	bindkey -s 'v' '"--version'
-	bindkey -s 'z' '" arch/arm/boot/zImage'
-	bindkey -s '' '"mgrep.sh '
-	bindkey -s '' '"grep "" * --color -rHnIC2f'
-	bindkey -s '' '"bcompare "$(fa)" "$(fb)" &'
-	bindkey -s '' '"--hard'
-	bindkey -s '' '"find -name '
-	bindkey -s '' '" $()OD'
-	bindkey '' 'menu-complete'
+	bindkey $'\en' 'history-search-forward'
+	bindkey $'\ep' 'history-search-backward'
+	bindkey $'\ew' 'backward-kill-word'
+	bindkey $'\e/' 'menu-complete'
+	_insert_grep_rHniI() {
+		local pos=$CURSOR
+		LBUFFER+=$'"grep "" * --color -rHniI|grep -v ^tags|grep -v ^cscope'
+		CURSOR=$(( pos + 7 ))
+	}
+	zle -N _insert_grep_rHniI
+	bindkey $'\C-ga' _insert_grep_rHniI
+	bindkey -s $'\C-gc' '"$(!!)"'
+	bindkey -s $'\C-ge' $'"$()\C-b'
+	bindkey -s $'\C-gf' $'"$(fa)'
+	bindkey -s $'\C-gg' $'"$(fb)'
+	bindkey -s $'\C-gh' $'"--help'
+	bindkey -s $'\C-gm' $'"grep mei Makefile'
+	bindkey -s $'\C-gn' $'" 2>&1 > /dev/null'
+	bindkey -s $'\C-gr' $'"$(lf)'
+	bindkey -s $'\C-gt' $'" 2>&1 3>&1 |tee ~/tmp/tee.log '
+	bindkey -s $'\C-gv' $'"--version'
+	bindkey -s $'\C-gz' $'" arch/arm/boot/zImage'
+	bindkey -s $'\C-g\C-a' $'"mgrep.sh '
+	_insert_grep_rHnIC2() {
+		local pos=$CURSOR
+		LBUFFER+=$'"grep "" * --color -rHnIC2'
+		CURSOR=$(( pos + 7 ))
+	}
+	zle -N _insert_grep_rHnIC2
+	bindkey $'\C-g\C-b' _insert_grep_rHnIC2
+	bindkey -s $'\C-g\C-f' $'"bcompare \"$(fa)\" \"$(fb)\" &'
+	bindkey -s $'\C-g\C-h' $'"--hard'
+	bindkey -s $'\C-g\C-n' $'"find -name '
+	bindkey -s $'\C-g\e' $'" $()\eOD'
+	bindkey $'\C-o' 'menu-complete'
+fi
+
+# Override /etc/zshrc_Apple_Terminal's update_terminal_cwd, whose $PWD[i]
+# breaks under KSH_ARRAYS.
+update_terminal_cwd() {
+	local url_path='' ch hexch
+	local LC_CTYPE=C LC_COLLATE=C LC_ALL= LANG=
+	for ch in ${(s::)PWD}; do
+		if [[ "$ch" =~ [/._~A-Za-z0-9-] ]]; then
+			url_path+="$ch"
+		else
+			printf -v hexch "%%%02X" "'$ch"
+			url_path+="$hexch"
+		fi
+	done
+	printf '\e]7;%s\a' "file://$HOST$url_path"
+}
+if [ -z "$INSIDE_EMACS" ]; then
+	autoload -Uz add-zsh-hook
+	add-zsh-hook precmd update_terminal_cwd
 fi
 
 
@@ -75,7 +111,7 @@ export EDITOR=vim
 export GTAGSFORCECPP=
 HISTFILE="${HOME}/.zsh_history"
 SAVEHIST=5000000
-HISTORY_IGNORE='(c|h|history|ha|hd|he|hi|la|ls|sb)'
+unset HISTORY_IGNORE
 HISTSIZE=5000000
 export LC_MESSAGES="C"
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:./:
@@ -2207,7 +2243,7 @@ function tftps()
 
 function tp()
 {
-	type "$@"
+	type -f "$@"
 }
 
 function trm.sh()
