@@ -315,10 +315,12 @@ function cd_dir_in_file()
 	#trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGINT SIGHUP SIGTERM
 	trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGHUP SIGTERM
 	local  cur_pos=0;
-	while read file; do
-		local the_dirs[$cur_pos]="$file"
+	local -a the_dirs=()
+	while IFS= read -r file; do
+		the_dirs[$cur_pos]="$file"
 		((cur_pos++))
-	done < $enter_dir_file
+	done < "$enter_dir_file"
+
 	cur_pos=0;
 	while true;do
 		local enter_dir="${the_dirs[cur_pos]}"
