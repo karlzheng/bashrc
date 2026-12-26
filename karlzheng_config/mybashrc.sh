@@ -1559,6 +1559,16 @@ function mdt()
 	mkdir $(date +%Y%m%d)
 }
 
+function md2html()
+{
+	if [ $# -lt 1 ]; then
+		echo "usage: md2html <markdown-file> [extra options...]" >&2
+		return 1
+	fi
+	local f="$1"; shift
+	bun "${HOME}/.agents/skills/baoyu-markdown-to-html/scripts/main.ts" "$f" --theme simple --keep-title "$@"
+}
+
 function meld()
 {
 	#https://www.alexkras.com/how-to-run-meld-on-mac-os-x-yosemite-without-homebrew-macports-or-think/

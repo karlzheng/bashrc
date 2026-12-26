@@ -11,6 +11,11 @@ set -Eeuo pipefail
 #   -l, --last-commit-diff     Save the diff of the last commit (HEAD~1..HEAD)
 #                              instead of uncommitted changes; package files
 #                              changed in that commit.
+#   -c COMMIT, --commit COMMIT Save the diff of the specified commit
+#                              (<commit>^..<commit>) instead of uncommitted
+#                              changes; package files changed in that commit.
+#                              <COMMIT> accepts any git rev: full/short hash,
+#                              HEAD, tag, branch... Mutually exclusive with -l.
 #   -h, --help                 Show help message
 #
 # Examples:
@@ -25,11 +30,15 @@ set -Eeuo pipefail
 #
 # 4) Save the last commit's diff, custom name
 # ./gall.sh -l last_commit.zip
+#
+# 5) Save the diff of a specific commit, custom name
+# ./gall.sh -c a1b2c3d commit_diff.zip
 ##########################################################################
 # Initialize variables
 ZIP_PWD=""
 INCLUDE_UNTRACKED=false
 LAST_COMMIT_DIFF=false
+DIFF_COMMIT=""
 OUT_ZIP=""
 ZIP_ARGS=()
 cleanup() {
@@ -39,7 +48,7 @@ cleanup() {
 }
 trap cleanup SIGINT SIGTERM ERR EXIT
 show_help() {
-    grep '^# Usage:' "$0" -A 23 | sed 's/^# //; s/^#//'
+    awk 'f && /^#[#]{5,}/ {exit} /^# Usage:/ {f=1} f {sub(/^# ?/,""); print}' "$0"
     exit 0
 }
 # Cross-platform sed in-place helper
@@ -72,6 +81,14 @@ while [[ $# -gt 0 ]]; do
             LAST_COMMIT_DIFF=true
             shift
             ;;
+        -c|--commit)
+            if [[ -z "${2:-}" ]]; then
+                echo "Error: -c requires commit hash argument"
+                exit 1
+            fi
+            DIFF_COMMIT="$2"
+            shift 2
+            ;;
         -h|--help)
             show_help
             ;;
@@ -83,6 +100,11 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+# -l and -c are mutually exclusive
+if ${LAST_COMMIT_DIFF} && [[ -n "${DIFF_COMMIT}" ]]; then
+    echo "Error: -l and -c cannot be used together"
+    exit 1
+fi
 # Check required commands
 command -v git >/dev/null 2>&1 || { echo "Error: git is not installed"; exit 1; }
 command -v zip >/dev/null 2>&1 || { echo "Error: zip utility is not installed"; exit 1; }
@@ -99,25 +121,40 @@ FILE_LIST="${TMP_DIR}/filelist.txt"
 DIFF_FILE="${TMP_DIR}/changes.patch"
 # Remove old archive if exists
 [[ -f "${OUT_ZIP}" ]] && rm -f "${OUT_ZIP}"
-# Determine diff base: last commit (HEAD~1..HEAD) or uncommitted changes (HEAD)
-if ${LAST_COMMIT_DIFF}; then
+# Determine diff range: specific commit, last commit, or uncommitted changes
+DIFF_ARGS=()
+if [[ -n "${DIFF_COMMIT}" ]]; then
+    git rev-parse --git-dir >/dev/null 2>&1 || { echo "Error: not inside a git repository"; exit 1; }
+    COMMIT_SHA=$(git rev-parse --verify -q "${DIFF_COMMIT}^{commit}" || true)
+    if [[ -z "${COMMIT_SHA}" ]]; then
+        echo "Error: commit '${DIFF_COMMIT}' not found in this repository."
+        exit 1
+    fi
+    if git rev-parse --verify -q "${COMMIT_SHA}^" >/dev/null 2>&1; then
+        DIFF_ARGS=("${COMMIT_SHA}^" "${COMMIT_SHA}")
+    else
+        # Root commit: diff against the empty tree
+        EMPTY_TREE=$(git hash-object -t tree /dev/null)
+        DIFF_ARGS=("${EMPTY_TREE}" "${COMMIT_SHA}")
+        echo ">>> Note: root commit, diffing against empty tree"
+    fi
+    echo ">>> Diff source: commit ${COMMIT_SHA} (${COMMIT_SHA:0:8})"
+    git show -s --format='>>> Subject: %s' "${COMMIT_SHA}"
+elif ${LAST_COMMIT_DIFF}; then
     if ! git rev-parse --verify -q HEAD~1 >/dev/null 2>&1; then
         echo "Error: no previous commit (HEAD~1) exists, cannot diff the last commit."
         exit 1
     fi
+    DIFF_ARGS=(HEAD~1 HEAD)
     echo ">>> Diff source: last commit (HEAD~1..HEAD)"
-    git diff HEAD~1 HEAD > "${DIFF_FILE}"
 else
+    DIFF_ARGS=(HEAD)
     echo ">>> Diff source: uncommitted changes (working tree vs HEAD)"
-    git diff HEAD > "${DIFF_FILE}"
 fi
+git diff "${DIFF_ARGS[@]}" > "${DIFF_FILE}"
 # Collect target file list
 > "${FILE_LIST}"
-if ${LAST_COMMIT_DIFF}; then
-    git diff --name-only HEAD~1 HEAD >> "${FILE_LIST}"
-else
-    git diff --name-only HEAD >> "${FILE_LIST}"
-fi
+git diff --name-only "${DIFF_ARGS[@]}" >> "${FILE_LIST}"
 if ${INCLUDE_UNTRACKED}; then
     echo ">>> Mode: tracked modified files + untracked new files"
     git ls-files --others --exclude-standard >> "${FILE_LIST}"
