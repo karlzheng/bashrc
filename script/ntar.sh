@@ -15,7 +15,7 @@ fi
 
 while read line
 do
-	if [ -d "$line" -o -f "$line" -o -L "$line" ]; then
+	if [ -d "$line" ] || [ -f "$line" ] || [ -L "$line" ]; then
 		tar rvf "$target_file" $line
 	fi
 done < $1

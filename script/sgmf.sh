@@ -30,23 +30,23 @@ function svn_get_ver_modified_files()
 		return 1
 	fi
 	if [ $2 != $3 ]; then
-		local lower_ver=$(expr $3 + 1)
+		local lower_ver; lower_ver=$(expr $3 + 1)
 	else
 		local lower_ver=$3;
 	fi
 
-	cd $1
+	cd $1 || return
 
 	mkdir -p "$SAVE_DIR"
 	svn log -r$2 > "$SAVE_DIR/svn_log_r$2.txt"
 
 	for file in $(svn log -r$lower_ver:$2 -q -v "$1" | sed -n "/^\s*M\|^\s*A\|^\s*U/s#.*$5/##p");
 	do
-		local dir=$(dirname "$file")
+		local dir; dir=$(dirname "$file")
 		local whole_dir="$SAVE_DIR/$dir"
 		mkdir -p "$whole_dir"
 		if [ ! -d "$file" ]; then
-			local filename=$(basename "$file")
+			local filename; filename=$(basename "$file")
 			echo  "$whole_dir/$filename"
 			svn cat -r$2 "$file" > "$whole_dir/$filename"  2> /dev/null
 		fi
@@ -65,16 +65,16 @@ function svn_get_ver_modified_files()
 
 	[ -d $DIFF_DIR ] && /bin/rm $DIFF_DIR -rf
 
-	for file in ${modified_file_arr[*]};
+	for file in "${modified_file_arr[@]}";
 	do
-		local dir=$(dirname "$file")
+		local dir; dir=$(dirname "$file")
 		local whole_dir="$DIFF_DIR/$dir"
 		[ -e $whole_dir ] || mkdir -p $whole_dir
 		if [ ! -d $file ] && [ -e $file ]; then
 			#cp $file $whole_dir
 			echo $whole_dir$file
 			#svn cat -r$3 "$file" > "$whole_dir/$(basename \"$file\")" 2>/dev/null
-			local filename=$(basename "$file")
+			local filename; filename=$(basename "$file")
 			svn cat -r$3 "$file" > "$whole_dir/$filename" 2>/dev/null
 		fi
 	done
@@ -87,7 +87,7 @@ function svn_get_all_ver_modified_files()
     svn_get_ver_modified_files "$1" "$2" "$3" "$4" "$5"
   else
     local ver_cnt=${#all_svn_ver[@]};
-    local ver_index=$(expr $ver_cnt - 1);
+    local ver_index; ver_index=$(expr $ver_cnt - 1);
     local higher_ver=$2;
     local lower_ver=$3;
 
@@ -96,7 +96,7 @@ function svn_get_all_ver_modified_files()
     fi
 
     local v=${all_svn_ver[$ver_index]}
-    while [ $ver_index -gt 0 -a $v -gt $lower_ver ];
+    while [ $ver_index -gt 0 ] && [ $v -gt $lower_ver ];
     do
       if [ $v -le $higher_ver ];then
         local v_next=${all_svn_ver[$ver_index-1]}
@@ -114,23 +114,23 @@ function svn_get_all_ver_modified_files()
 function svn_get_uncommit_modified_files()
 {
   echo "$1" "$2"
-  local date_str="$(date +%m%d_%T|tr -d ':')"
+  local date_str; date_str="$(date +%m%d_%T|tr -d ':')"
   local SAVE_DIR="$2/uncommit/""r$highest_ver""_$date_str"
   local ORI_DIR="$SAVE_DIR""/ori"
   local DIFF_DIR="$SAVE_DIR""/modified"
 
-  cd $1
+  cd $1 || return
   n=0
   for file in $(svn diff |grep ^Index|awk '{print $2}');
   do
     echo $file
-    local dir=$(dirname "$file")
+    local dir; dir=$(dirname "$file")
     local whole_dir="$ORI_DIR/$dir"
     local whole_diff_dir="$DIFF_DIR/$dir"
     mkdir -p "$whole_dir"
     mkdir -p "$whole_diff_dir"
     if [ ! -d "$file" ]; then
-      local filename=$(basename "$file")
+      local filename; filename=$(basename "$file")
       cp "$file" "$whole_dir/$filename"  2> /dev/null
       svn cat -r$highest_ver "$file" > "$whole_diff_dir/$filename" 2>/dev/null
       echo "$whole_dir/$filename" >> "$SAVE_DIR""/modified_files.txt"
@@ -181,7 +181,7 @@ if [ -z "$src_dir" ]; then
   src_dir="$(pwd)"
 fi
 
-if [ -z "$highest_ver" -o -z "$lowest_ver" ];then
+if [ -z "$highest_ver" ] || [ -z "$lowest_ver" ];then
   ver_index=0
   for ver in $(svn log -q "$src_dir"|grep '^r'|tac|awk '{print $1}'|cut -c 2-);
   do

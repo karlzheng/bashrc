@@ -31,7 +31,7 @@ for ((i=1; i<=$THREADS; i++)); do
 done
 
 # Handle user interruption
-trap "echo 'Stopping stress test'; kill ${pids[*]}; exit" SIGINT SIGTERM
+trap 'echo "Stopping stress test"; kill ${pids[*]}; exit' SIGINT SIGTERM
 
 # Keep the main script running
 wait

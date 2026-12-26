@@ -45,16 +45,16 @@ filter_edges()
 
 	while read -a sym; do
 
-		fdefine $sym | while read -a cscope_line; do
+		fdefine ${sym[0]} | while read -a cscope_line; do
 		grep -wq ${cscope_line[1]} ${1:-<(echo)} && printf "${cscope_line[1]}\t[href=\"${cscope_line[0]}:${cscope_line[2]}\"]\t/*fdefine*/\n"
 	done
 
-	callees $sym | while read -a cscope_line; do
-	grep -wq ${cscope_line[1]} ${1:-<(echo)} && printf "$sym->${cscope_line[1]}\t[label=\"${cscope_line[0]}:${cscope_line[2]}\"]\t/*callee*/\n"
+	callees ${sym[0]} | while read -a cscope_line; do
+	grep -wq ${cscope_line[1]} ${1:-<(echo)} && printf "${sym[0]}->${cscope_line[1]}\t[label=\"${cscope_line[0]}:${cscope_line[2]}\"]\t/*callee*/\n"
 done
 
-callers ${sym} | while read -a cscope_line; do
-grep -wq ${cscope_line[1]} ${1:-<(echo)} && printf "${cscope_line[1]}->$sym\t[label=\"${cscope_line[0]}:${cscope_line[2]}\"]\t/*caller*/\n"
+callers ${sym[0]} | while read -a cscope_line; do
+grep -wq ${cscope_line[1]} ${1:-<(echo)} && printf "${cscope_line[1]}->${sym[0]}\t[label=\"${cscope_line[0]}:${cscope_line[2]}\"]\t/*caller*/\n"
 done
 done
 }
@@ -83,9 +83,9 @@ descend()
 {
 	local symbol cnt=0 max=${3:-0}
 	while read -a symbol; do
-		if [ $max -ne 0 -a $cnt -eq $max ]; then return 0 ; fi
+		if [ $max -ne 0 ] && [ $cnt -eq $max ]; then return 0 ; fi
 		cnt=$(($cnt+1))
-		$1 $symbol | filter_cscope_lines $2
+		$1 ${symbol[0]} | filter_cscope_lines $2
 	done
 }
 
@@ -159,27 +159,27 @@ graph_filter()
 # how to invoke zgrviewer as a viewer
 zgrviewer()
 {
-	~/bin/zgrviewer -Pdot $*;
+	~/bin/zgrviewer -Pdot "$@";
 }
 
 # how to invoke xfig as a viewer
 figviewer()
 {
-	xfig <(dot -Tfig $*);
+	xfig <(dot -Tfig "$@");
 }
 
 
 # specify a viewer
 ctviewer()
 {
-	xdg-open $*;
+	xdg-open "$@";
 }
 
 
 # add color to specified nodes
 colornodes()
 {
-	(cat; for x in $@; do echo "$x [color=red]"; done;)
+	(cat; for x in "$@"; do echo "$x [color=red]"; done;)
 }
 
 
@@ -201,7 +201,7 @@ _subgraph()
 
 _relate()
 {
-	call_graph $@ | edges | graph_filter callee | colornodes $@ | graph;
+	call_graph "$@" | edges | graph_filter callee | colornodes "$@" | graph;
 }
 
 _leaks()
@@ -213,27 +213,27 @@ _leaks()
 # generate dot files and invoke ctviewer
 upstream()
 {
-	_upstream $@ > /tmp/tfile; ctviewer /tmp/tfile;
+	_upstream "$@" > /tmp/tfile; ctviewer /tmp/tfile;
 }
 
 downstream()
 {
-	_downstream $@ > /tmp/tfile; ctviewer /tmp/tfile;
+	_downstream "$@" > /tmp/tfile; ctviewer /tmp/tfile;
 }
 
 subgraph()
 {
-	_subgraph $@ > /tmp/tfile; ctviewer /tmp/tfile;
+	_subgraph "$@" > /tmp/tfile; ctviewer /tmp/tfile;
 }
 
 relate()
 {
-	_relate $@ > /tmp/tfile; ctviewer /tmp/tfile;
+	_relate "$@" > /tmp/tfile; ctviewer /tmp/tfile;
 }
 
 leaks()
 {
-	_leaks $@ > /tmp/tfile; ctviewer /tmp/tfile;
+	_leaks "$@" > /tmp/tfile; ctviewer /tmp/tfile;
 }
 
 
@@ -250,7 +250,7 @@ dot2jpg()
 
 dot2html()
 {
-	dot -Tpng -o $1.png -Tcmapx -o $1.map; (echo "<IMG SRC="$1.png" USEMAP="#iftree" />"; cat $1.map)  > $1.html;
+	dot -Tpng -o $1.png -Tcmapx -o $1.map; (echo "<IMG SRC=\"$1.png\" USEMAP=\"#iftree\" />"; cat $1.map)  > $1.html;
 }
 
 $1 "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9"

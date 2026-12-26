@@ -4,10 +4,10 @@ function runBuild()
 {
 	date
 	if [ -d /4t/samba/share/dailyBuild/5430firmware/ali/ ];then
-		local imgDir=/4t/samba/share/dailyBuild/5430firmware/ali/$(date +%Y%m%d)
+		local imgDir; imgDir=/4t/samba/share/dailyBuild/5430firmware/ali/$(date +%Y%m%d)
 		local srcDir=/4t/karlzheng/clean/repo/dev/
 	else
-		local imgDir=/home/karlzheng/share/appDailyBuild/ali/$(date +%Y%m%d)
+		local imgDir; imgDir=/home/karlzheng/share/appDailyBuild/ali/$(date +%Y%m%d)
 		local srcDir=/home/karlzheng/src/dev5430/
 	fi
 
@@ -26,7 +26,7 @@ function runBuild()
 	export JAVA_HOME=${HOME}/bk/sw/jdk1.6.0_45/
 
 	#local imgDir=/tmp/mdir/appDailyBuild/ali/$(date +%Y%m%d)
-	pushd ${srcDir}
+	pushd ${srcDir} || return
 	${HOME}/bashrc/script/ali_repo sync -j12
 	if [ -d out ];then
 		/bin/rm out -rf
@@ -36,11 +36,11 @@ function runBuild()
 	#make update-api -j24 PRODUCT-full_magiccube-eng
 	#make TARGET_NO_KERNEL=true update-api -j24 PRODUCT-full_magiccube-eng
 	mkdir -p ${imgDir}
-	cd out/target/product/magiccube
+	cd out/target/product/magiccube || return
 	/bin/cp kernel ${imgDir}/
 	/bin/cp ramdisk-uboot.img ${imgDir}/
 	/bin/cp system.img ${imgDir}/
-	popd
+	popd || return
 	date
 }
 

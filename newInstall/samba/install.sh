@@ -5,15 +5,15 @@ if [ -z "${SMBPREDIR}" ];then
 	exit;
 fi
 
-sudo smbpasswd -a $(whoami)
+sudo smbpasswd -a "$(whoami)"
 
 sudo mkdir -p ${SMBPREDIR}/personal
 sudo chmod 777 ${SMBPREDIR}/personal
-sudo chown $(whoami).$(whoami) ${SMBPREDIR}/personal
+sudo chown "$(whoami)"."$(whoami)" ${SMBPREDIR}/personal
 
 sudo mkdir -p ${SMBPREDIR}/share
 sudo chmod 777 ${SMBPREDIR}/share
-sudo chown $(whoami).$(whoami) ${SMBPREDIR}/share
+sudo chown "$(whoami)"."$(whoami)" ${SMBPREDIR}/share
 
 sudo bash -c "cp /etc/samba/smb.conf /etc/samba/smb.conf.org"
 

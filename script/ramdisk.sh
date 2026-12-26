@@ -26,7 +26,7 @@ function r()
 			/bin/mv root root_old
 			#exit 1;
 		fi
-		mkdir root &&  cd root
+		mkdir root &&  cd root || return
 		if [ -f ../ramdisk.img.gz ];then
 			mv ../ramdisk.img.gz ../ramdisk.img.gz.old
 		fi
@@ -40,9 +40,9 @@ function r()
 			echo "no a dir name root in sub dir"
 			exit 1
 		fi
-		cd root
+		cd root || return
 		find . | cpio -H newc -o | gzip -9 > ../ramdisk_new.img
-		cd -
+		cd - || return
 		if [ -f ${fn} ];then
 			mv ${fn} ${fn}.old
 		fi

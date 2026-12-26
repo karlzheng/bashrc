@@ -32,7 +32,8 @@ function 。()
 {
 	read -p "call function '.()' y|n ?" c
 
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+		# shellcheck source=/dev/null
 		. "$@"
 	fi
 }
@@ -58,7 +59,7 @@ function ...()
 function ac()
 {
 	if [ -f ${HOME}/dev/${MYUSERNAME}/apwdpath ];then
-		local tmpDir="$(cat ${HOME}/dev/${MYUSERNAME}/apwdpath)"
+		local tmpDir; tmpDir="$(cat ${HOME}/dev/${MYUSERNAME}/apwdpath)"
 		if [ -d "${tmpDir/\~/${HOME}}" ];then
 			builtin cd "${tmpDir/\~/${HOME}}" && unset "tmpDir"
 		else
@@ -71,9 +72,9 @@ function ap()
 {
 	if [ $# -ge 1 ];then
 		if [ $1 == '.' ];then
-			export PATH="$(pwd):$PATH"
+			export PATH; PATH="$(pwd):$PATH"
 			echo $PATH
-			export LD_LIBRARY_PATH="$(pwd):${LD_LIBRARY_PATH}"
+			export LD_LIBRARY_PATH; LD_LIBRARY_PATH="$(pwd):${LD_LIBRARY_PATH}"
 			echo $LD_LIBRARY_PATH
 		fi
 	else
@@ -86,7 +87,7 @@ function ap()
 function apwd_abc()
 {
 		builtin pwd;
-		local p=$(builtin pwd);
+		local p; p=$(builtin pwd);
 		grep -q "^$p$"	${HOME}/dev/${MYUSERNAME}/daily_path
 		if [ $? != 0 ]; then
 				builtin pwd >> ${HOME}/dev/${MYUSERNAME}/daily_path;
@@ -104,18 +105,18 @@ function ca()
 		if [ ! -f ${HOME}/dev/${MYUSERNAME}/pwd_pos ]; then
 				echo "1" > ${HOME}/dev/${MYUSERNAME}/pwd_pos;
 				local  pwd_pos=1;
-		else local pwd_pos=$(cat ${HOME}/dev/${MYUSERNAME}/pwd_pos);
+		else local pwd_pos; pwd_pos=$(cat ${HOME}/dev/${MYUSERNAME}/pwd_pos);
 				#if [ ! -f ${HOME}/dev/${MYUSERNAME}/pwd_total_count ];then
 						wc -l ~/pwd.mk |awk '{print $1}' > ${HOME}/dev/${MYUSERNAME}/pwd_total_count
 				#fi
-				local total_count=$(cat ${HOME}/dev/${MYUSERNAME}/pwd_total_count);
+				local total_count; total_count=$(cat ${HOME}/dev/${MYUSERNAME}/pwd_total_count);
 				((pwd_pos ++));
 				if [ $pwd_pos -gt $total_count ];
 				then pwd_pos=$(expr $pwd_pos - $total_count);
 				fi
 				echo $pwd_pos > ${HOME}/dev/${MYUSERNAME}/pwd_pos;
 		fi
-		local enter_dir=$(sed -n "$pwd_pos{p;q;}"  ~/pwd.mk)
+		local enter_dir; enter_dir=$(sed -n "$pwd_pos{p;q;}"  ~/pwd.mk)
 		builtin cd "$enter_dir"
 }
 
@@ -136,7 +137,7 @@ function cdb()
 function cdc()
 {
 	if [ -d arch/arm/configs ];then
-		cd arch/arm/configs
+		cd arch/arm/configs || return
 		return 0;
 	fi
 	local prjn=""
@@ -152,13 +153,13 @@ function cdc()
 		: > ${enter_dir_file}
 		local tmpDir
 		if [ "x${prjn}" != "x" ];then
-			for tmpDir in $(find device/ -name BoardConfig.mk);do
-				dirname ${tmpDir}  | grep ${prjn} | tee -a ${enter_dir_file}
-			done
+			while IFS= read -r tmpDir; do
+				dirname "${tmpDir}" | grep "${prjn}" | tee -a "${enter_dir_file}"
+			done < <(find device/ -name BoardConfig.mk)
 		else
-			for tmpDir in $(find device/ -name BoardConfig.mk);do
-				dirname ${tmpDir} | tee -a ${enter_dir_file}
-			done
+			while IFS= read -r tmpDir; do
+				dirname "${tmpDir}" | tee -a "${enter_dir_file}"
+			done < <(find device/ -name BoardConfig.mk)
 		fi
 		cd_dir_in_file
 		return 0;
@@ -176,7 +177,7 @@ function cdd()
 function cdm()
 {
 	if [ -d arch/arm/mach-exynos4/ ];then
-		cd arch/arm/mach-exynos4/
+		cd arch/arm/mach-exynos4/ || return
 	fi
 	if [ -d arch/arm/mach-exynos/ ];then
 		cd arch/arm/mach-exynos/
@@ -186,7 +187,9 @@ function cdm()
 function cdo()
 {
 	export TIME_STYLE=long-iso
-	local old_dir=$(echo "$(ls -ltr | grep "^d" | awk '{print $8}' |\
+		local old_dir
+	# shellcheck disable=SC2010
+	old_dir=$(echo "$(ls -ltr | grep "^d" | awk '{print $8}' |\
 		grep -E -v '^\.' | sed -n '1,1p')" | tac )
 	echo cd ${old_dir}
 	cd ${old_dir}
@@ -204,7 +207,7 @@ function cds()
 		local devlist=(dev1/2t/home/karlzheng dev2/sztv/changliang \
 			dev3/home/karlzheng)
 		local dev
-		for dev in ${devlist[@]}; do
+		for dev in "${devlist[@]}"; do
 			local file=${HOME}/${dev}/server_path.mk
 			if [ -f ${file} ];then
 				if [ ${newFile} -ot ${file}  ];then
@@ -214,7 +217,7 @@ function cds()
 			fi
 		done
 		echo ${newFile}
-		local cds_path="$(cat ${newFile} | tr -d '\r')"
+		local cds_path; cds_path="$(cat ${newFile} | tr -d '\r')"
 		echo "cd ${HOME}/${sDev%%/*}${cds_path}"
 		builtin cd "${HOME}/${sDev%%/*}${cds_path}"
 	fi
@@ -227,8 +230,8 @@ function ct()
 	else
 		local f=${HOME}/dev/${MYUSERNAME}/cd_enter_dirs
 		: > ${f}
-		echo "~/tmp" >>	 ${f}
-		echo "~/bashrc/script/" >>	${f}
+		echo \~/tmp >>	 ${f}
+		echo \~/bashrc/script/ >>	${f}
 		echo "/tmp" >>  ${f}
 		cat -n ${f}
 		cd_dir_in_file
@@ -261,7 +264,7 @@ function cv()
 	if [ ! -f ${HOME}/dev/${MYUSERNAME}/vim_cur_file_path ];
 		then echo "no ${HOME}/dev/${MYUSERNAME}/vim_cur_file_path file";
 	else
-		local enter_dir="$(cat ${HOME}/dev/${MYUSERNAME}/vim_cur_file_path)";
+		local enter_dir; enter_dir="$(cat ${HOME}/dev/${MYUSERNAME}/vim_cur_file_path)";
 		builtin cd "$enter_dir"
 	fi
 }
@@ -283,7 +286,7 @@ function bash_get_keycode()
             esac
         fi
     else
-        if [ "x$a" == "xq" -o "x$a" == "xQ" ];then
+        if [ "x$a" == "xq" ] || [ "x$a" == "xQ" ];then
             echo "q"
         else
 			if [ "x$a" == "x" ];then
@@ -297,6 +300,7 @@ function bash_get_keycode()
     fi
 }
 
+# shellcheck disable=SC2120
 function cd_dir_in_file()
 {
 	if [ $# -eq 0 ];then
@@ -304,10 +308,10 @@ function cd_dir_in_file()
 	else
 		local enter_dir_file="$1"
 	fi
-	local cnt=$(wc -l ${enter_dir_file} | awk '{print $1}')
+	local cnt; cnt=$(wc -l ${enter_dir_file} | awk '{print $1}')
 	if [ $cnt -eq 1 ];then
-		local enter_dir=$(cat "$enter_dir_file")
-		builtin cd "${enter_dir/\~/${HOME}}"
+		local enter_dir; enter_dir=$(cat "$enter_dir_file")
+		builtin cd "${enter_dir/\~/${HOME}}" || return
 		return ;
 	fi
 	#trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGINT SIGHUP SIGTERM
@@ -322,7 +326,7 @@ function cd_dir_in_file()
 		local enter_dir="${the_dirs[cur_pos]}"
 		printf '%-100s\r' "Enter: ${enter_dir} ?"
 
-		local key=$(bash_get_keycode | tr -d '\r' | tr -d '\n');
+		local key; key=$(bash_get_keycode | tr -d '\r' | tr -d '\n');
 
 		case "$key" in
 			"up" | "-up")
@@ -339,7 +343,7 @@ function cd_dir_in_file()
 				;;
 			"enter" | "ENTER")
 				if [ -d "$(eval echo ${enter_dir/\~/${HOME}})" ];then
-					builtin cd "${enter_dir/\~/${HOME}}"
+					builtin cd "${enter_dir/\~/${HOME}}" || return
 					break;
 				else
 					printf "No dir:%-120s\n" "${enter_dir}"
@@ -381,19 +385,19 @@ function cd()
 	if [ $# -eq 0 ];then
 		builtin cd "$@"
 	else
-		if [ -d "$1" -o "$1" == '-' ];then
+		if [ -d "$1" ] || [ "$1" == '-' ];then
 			builtin cd "$@"
 		else
 			if [ $# -eq 1 ];then
-				local no_host_dir=$(echo $1 | \
+				local no_host_dir; no_host_dir=$(echo $1 | \
 					sed -e 's#\w*@.*:\(.*\)#\1#')
 				if [ -d "${no_host_dir/\~/${HOME}}" ];then
 					builtin cd "${no_host_dir/\~/${HOME}}"
 				else
 					local OLD_IFS=${IFS}
 					IFS=$'\n'
-					local bn=$(dirname $1)
-					if [ -d "${bn}" -a "x${bn}" != 'x.' ];then
+					local bn; bn=$(dirname $1)
+					if [ -d "${bn}" ] && [ "x${bn}" != 'x.' ];then
 						builtin cd ${bn}
 					else
 						local enter_dir_file=${HOME}/dev/${MYUSERNAME}/cd_enter_dirs
@@ -409,7 +413,7 @@ function cd()
 						if [ -f "$1" ];then
 							echo "$(dirname $1)" >> $enter_dir_file
 						fi
-						local cnt=$(cat "$enter_dir_file" | wc -l)
+						local cnt; cnt=$(cat "$enter_dir_file" | wc -l)
 						if [ $cnt -gt 0 ];then
 							cat -n "$enter_dir_file"
 							cd_dir_in_file
@@ -425,14 +429,14 @@ function cd()
 					fi
 				else
 					if [ $# -eq 4 ];then
-						if [ $2 == "is" -a $3 == "hashed" ];then
-							local td=$(echo ${a#(*})
-							local td=$(echo ${td%*)})
+						if [ $2 == "is" ] && [ $3 == "hashed" ];then
+							local td; td=$(echo ${a#(*})
+							local td; td=$(echo ${td%*)})
 							echo "cd ${td}"
 							if [ -d "${td}" ];then
 								builtin cd "${td}"
 							else
-								builtin cd $(dirname "${td}")
+								builtin cd "$(dirname "${td}")"
 							fi
 						fi
 					else
@@ -456,7 +460,7 @@ function ci()
 	if [ -d "arch/arm/boot" ];then
 		SAVE_OLDPWD="$(pwd)"
 		echo "arch/arm/boot"
-		cd "arch/arm/boot"
+		cd "arch/arm/boot" || return
 	else
 		if [ -d out/debug/target/product/ ];then
 			#if [ $productDir -ot out/debug/target/product/ ];then
@@ -466,13 +470,13 @@ function ci()
 		fi
 		if [ -d "$productDir" ];then
 			SAVE_OLDPWD="$(pwd)"
-			cd $productDir
-			local recent_productDir=$(ls -latr | tail -n 1 |awk '{print $NF}');
-			cd "${recent_productDir}"
+			cd $productDir || return
+			local recent_productDir; recent_productDir=$(ls -latr | tail -n 1 |awk '{print $NF}');
+			cd "${recent_productDir}" || return
 			echo $productDir/"${recent_productDir}"
 		fi
 	fi
-	if [ -n $SAVE_OLDPWD ];then
+	if [ -n "$SAVE_OLDPWD" ];then
 		OLDPWD=$(echo $SAVE_OLDPWD)
 	fi
 }
@@ -498,26 +502,26 @@ function cr()
 		fi
 		return $is_root_dir;
 	}
-	if [ -n $OLDPWD ];then
+	if [ -n "$OLDPWD" ];then
 		local SAVE_OLDPWD="$OLDPWD"
 	fi
 	PWD=$(/bin/pwd);
 	local HERE="$PWD";
 	local T=;
 	is_project_root_dir
-	while [ $is_root_dir != 1 -a "$PWD" != "/" ];
+	while [ $is_root_dir != 1 ] && [ "$PWD" != "/" ];
 	do
-		builtin cd .. > /dev/null;
-		T=`PWD= /bin/pwd`;
+		builtin cd .. > /dev/null || return;
+		T=$(env PWD= /bin/pwd);
 		is_project_root_dir
 	done;
 	is_project_root_dir
-	cd "$HERE" > /dev/null;
-	if [ $is_root_dir == 1 -a "x$T" != "x" ]; then
+	cd "$HERE" > /dev/null || return;
+	if [ $is_root_dir == 1 ] && [ "x$T" != "x" ]; then
 		echo "$HERE => $T";
-		cd "$T";
+		cd "$T" || return;
 	else
-		if [ -n $SAVE_OLDPWD ];then
+		if [ -n "$SAVE_OLDPWD" ];then
 			OLDPWD=$(echo $SAVE_OLDPWD)
 		fi
 	fi;
@@ -539,27 +543,27 @@ function crm()
 		fi
 		return $is_root_dir;
 	}
-	if [ -n $OLDPWD ];then
+	if [ -n "$OLDPWD" ];then
 		local SAVE_OLDPWD="$OLDPWD"
 	fi
 	PWD=$(/bin/pwd);
 	local HERE="$PWD";
 	local T=;
 	is_project_root_dir
-	while [ $is_root_dir != 1 -a "$PWD" != "/" ];
+	while [ $is_root_dir != 1 ] && [ "$PWD" != "/" ];
 	do
 		cd .. > /dev/null;
-		T=`PWD= /bin/pwd`;
+		T=$(env PWD= /bin/pwd);
 		is_project_root_dir
 	done;
 	is_project_root_dir
-	cd "$HERE" > /dev/null;
-	if [ $is_root_dir == 1 -a "x$T" != "x" ]; then
+	cd "$HERE" > /dev/null || return;
+	if [ $is_root_dir == 1 ] && [ "x$T" != "x" ]; then
 		echo "$HERE => $T";
-		cd "$T";
+		cd "$T" || return;
 	else
 		echo "$HERE";
-		if [ -n $SAVE_OLDPWD ];then
+		if [ -n "$SAVE_OLDPWD" ];then
 			OLDPWD=$(echo $SAVE_OLDPWD)
 		fi
 	fi;
@@ -591,26 +595,26 @@ function crr()
 		#cd "$T";
 		#return 0;
 	#fi
-	if [ -n $OLDPWD ];then
+	if [ -n "$OLDPWD" ];then
 		local SAVE_OLDPWD="$OLDPWD"
 	fi
 	PWD=$(/bin/pwd);
 	local HERE="$PWD";
 	local T=;
 	is_project_root_dir
-	while [ $is_root_dir != 1 -a "$PWD" != "/" ];
+	while [ $is_root_dir != 1 ] && [ "$PWD" != "/" ];
 	do
 		cd .. > /dev/null;
-		T=`PWD= /bin/pwd`;
+		T=$(env PWD= /bin/pwd);
 		is_project_root_dir
 	done;
 	is_project_root_dir
-	cd "$HERE" > /dev/null;
-	if [ $is_root_dir == 1 -a "x$T" != "x" ]; then
+	cd "$HERE" > /dev/null || return;
+	if [ $is_root_dir == 1 ] && [ "x$T" != "x" ]; then
 		echo "$HERE => $T";
-		cd "$T";
+		cd "$T" || return;
 	else
-		if [ -n $SAVE_OLDPWD ];then
+		if [ -n "$SAVE_OLDPWD" ];then
 			OLDPWD=$(echo $SAVE_OLDPWD)
 		fi
 	fi;
@@ -634,7 +638,7 @@ function dlb()
 	"${dir_prefix}40/app/JellyBean/user"
 	"${dir_prefix}40/app/JellyBean/eng"
 	)
-	local buid_dirs
+	local -a buid_dirs=()
 	local machine=( "3x" "40" )
 
 	while [ $# -gt 0 ] ; do
@@ -644,20 +648,23 @@ function dlb()
 			*)	break ;;
 			esac
 	done
-	for i in ${machine[@]}; do
-		eval buid_dirs=( \${buid_dirs[@]} \${dir${i}[@]} )
+	for i in "${machine[@]}"; do
+		case "$i" in
+			3x) buid_dirs+=( "${dir3x[@]}" ) ;;
+			40) buid_dirs+=( "${dir40[@]}" ) ;;
+		esac
 	done
 	#echo ${buid_dirs[*]}
-	for i in ${buid_dirs[*]}; do
+	for i in "${buid_dirs[@]}"; do
 		if [ -d "$i" ];then
 			if [ "x$LANG" == "xC" ];then
-				local recent_dirs=$(echo "$(ls -lt "$i" | awk '{print $9}'\
+				local recent_dirs; recent_dirs=$(echo "$(ls -lt "$i" | awk '{print $9}'\
 					| grep -E -v '^\.' | sed -n '2,3p')" | tac )
 			else
-				local recent_dirs=$(echo "$(ls -lt "$i" | awk '{print $8}'\
+				local recent_dirs; recent_dirs=$(echo "$(ls -lt "$i" | awk '{print $8}'\
 					| grep -E -v '^\.' | sed -n '2,3p')" | tac )
 			fi
-			for j in ${recent_dirs[*]};
+			for j in ${recent_dirs};
 			do
 				echo -e "$i/$j" | tee -a ${enter_dir_file}
 			done
@@ -673,16 +680,16 @@ function dlb()
 
 function ajavapath()
 {
-	local WHICH_JAVA=$(which java)
+	local WHICH_JAVA; WHICH_JAVA=$(which java)
 
 	if [ "x${WHICH_JAVA}" == "x" ];then
 		return
 	fi
 
 	if [ -h ${WHICH_JAVA} ];then
-		local JAVA_BIN_PATH="$(dirname $(readlink ${WHICH_JAVA}))"
+		local JAVA_BIN_PATH; JAVA_BIN_PATH="$(dirname "$(readlink ${WHICH_JAVA})")"
 	else
-		local JAVA_BIN_PATH="$(dirname ${WHICH_JAVA})"
+		local JAVA_BIN_PATH; JAVA_BIN_PATH="$(dirname ${WHICH_JAVA})"
 	fi
 
 	if [ "x${JAVA_BIN_PATH}" != "x" ];then
@@ -690,9 +697,9 @@ function ajavapath()
 	fi
 
 	if [ ${OS} == "OSX" ];then
-		export JAVA_HOME=$(java_home 2>/dev/null)
+		export JAVA_HOME; JAVA_HOME=$(java_home 2>/dev/null)
 	else
-		local JAVA_BIN_PATH="$(dirname $(readlink -f ${WHICH_JAVA}))"
+		local JAVA_BIN_PATH; JAVA_BIN_PATH="$(dirname "$(readlink -f ${WHICH_JAVA})")"
 		if [ -f java ];then
 			JAVA_BIN_PATH="$(pwd)"
 		else
@@ -729,10 +736,14 @@ function ed()
 {
 	export TIME_STYLE=long-iso
 	if [ ${OS} == "OSX" ];then
-		local recent_dir=$(echo "$(ls -lt | grep "^d" | awk '{print $9}' |\
+				local recent_dir
+		# shellcheck disable=SC2010
+		recent_dir=$(echo "$(ls -lt | grep "^d" | awk '{print $9}' |\
 			grep -E -v '^\.' | sed -n '1,1p')" | tac )
 	else
-		local recent_dir=$(echo "$(ls -lt | grep "^d" | awk '{print $8}' |\
+				local recent_dir
+		# shellcheck disable=SC2010
+		recent_dir=$(echo "$(ls -lt | grep "^d" | awk '{print $8}' |\
 			grep -E -v '^\.' | sed -n '1,1p')" | tac )
 	fi
 	echo cd ${recent_dir}

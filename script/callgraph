@@ -22,7 +22,7 @@
 OS=$(uname)
 
 # Tree2Dot
-TOP_DIR=$(cd $(dirname $0) && pwd)/
+TOP_DIR="$(cd "$(dirname "$0")" && pwd)/"
 tree2dotx=${TOP_DIR}/tree2dotx
 
 # Output directory
@@ -75,7 +75,7 @@ do
                         func=$OPTARG
                 ;;
                 d)
-                        [ -n "$OPTARG" ] && [ -f "$OPTARG" -o -d "$OPTARG" ] && dir=$OPTARG
+                        [ -n "$OPTARG" ] && [[ -f "$OPTARG" || -d "$OPTARG" ]] && dir=$OPTARG
                 ;;
                 D)
                         depth=$OPTARG
@@ -115,10 +115,10 @@ if [ $fileno -ne 0 ]; then
 	echo "File:"
 	echo "     0  All files under $dir"
 	echo "$match" | cat -n
-	files=($file)
+	files=("$file")
 	read -p "Select: 0 ~ $fileno ? " file_in
 	if [ $file_in -ne 0 ]; then
-          while [ $file_in -lt 1 -o $file_in -gt $fileno ]; do
+          while [ "$file_in" -lt 1 ] || [ "$file_in" -gt "$fileno" ]; do
 		read -p "Select: 1 ~ $fileno ? " file_in
 	  done
 	  ((file_in-=1))
@@ -159,9 +159,9 @@ else
 fi
 
 which dot >/dev/null 2>&1
-[ $? -ne 0 ] && "Error: dot doesn't exist, please install graphviz..."
+[ $? -ne 0 ] && echo "Error: dot doesn't exist, please install graphviz..."
 
-echo "Command: ${calltree}${func} ${file} | ${tree2dotx} "${filterstr}" 2>/dev/null | dot -T${PIC_TYPE} -o $long_pic"
+echo "Command: ${calltree}${func} ${file} | ${tree2dotx} ${filterstr} 2>/dev/null | dot -T${PIC_TYPE} -o $long_pic"
 ${calltree}${func} ${file} | ${tree2dotx} -f "${filterstr}" 2>/dev/null | dot -T${PIC_TYPE} -o $long_pic
 
 # Tell users

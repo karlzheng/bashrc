@@ -107,6 +107,7 @@ if [ "$LAYOUT" = v11 ]; then
 $(find "$TREE" -name '*.proto' -exec dirname {} \; | sort -u)
 EOF
         # shellcheck disable=SC2046
+
         protoc --nanopb_out="$PB_DIR" -I"$TSL_NANOPB_GEN/proto" "${PROTO_INC[@]}" \
             $(printf '%s\n' "$PROTO_FILES" | tr '\n' ' ') \
             2>&1 | grep -v -E "warning:|SyntaxWarning|UserWarning|^ *data = |^ *import " || true
@@ -289,12 +290,14 @@ run_clang() {  # $1 = dir, remaining args = .c files relative to that dir
     for f in "$@"; do
         base=$(basename "$f" .c)
         # shellcheck disable=SC2086
+
         out=$(cd "$dir" && clang "${BASE[@]}" "${SCONS_DEFS[@]}" -I. "${INC[@]}" -D__FILENAME__="\"$base.c\"" ${EXTRA_DEFS:-} "$f" 2>&1)
         label="OK"
         if echo "$out" | grep -q "error:"; then
             # OpenSSC 8 baselines lack SNS_STD_SENSOR_ATTRID_SERIAL_NUM; the driver can opt out.
             if echo "$out" | grep -q "SNS_STD_SENSOR_ATTRID_SERIAL_NUM"; then
                 # shellcheck disable=SC2086
+
                 out=$(cd "$dir" && clang "${BASE[@]}" "${SCONS_DEFS[@]}" -I. "${INC[@]}" -DTSL2542_DISABLE_PUBLISH_ATTRID_SERIAL_NUM \
                           -D__FILENAME__="\"$base.c\"" ${EXTRA_DEFS:-} "$f" 2>&1)
                 label="OK (opt-out: TSL2542_DISABLE_PUBLISH_ATTRID_SERIAL_NUM)"

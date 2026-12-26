@@ -15,13 +15,11 @@ function syncListedFile()
 	set(open('personalFile.list').readlines()))"
     local IFS=$'\n'
     local l
-    local ol
     while read l;do
 	l=$(echo $l | tr -d '\r'|tr -d '\n')
 	l=${l%/}
-	ol=l
 	l=${l/\~/${HOME}}
-	if [ -f "${l}" -o -d "${l}" ];then
+	if [ -f "${l}" ] || [ -d "${l}" ];then
 	    echo ${l#${HOME}/}
 		#rsync -avP ${l} ${NEWUSERNAME}@${NEWIP}:~/${l#${HOME}/}
 		echo "rsync -avP ${l} ${NEWUSERNAME}@${NEWIP}:~/"
@@ -44,7 +42,7 @@ function ssh-copy-id_2NEWIP()
 }
 
 if [ "x${NEWUSERNAME}" == "x" ];then
-	export NEWUSERNAME=$(whoami)
+	export NEWUSERNAME; NEWUSERNAME=$(whoami)
     echo "export NEWUSERNAME=$(whoami)"
     history -s "export NEWUSERNAME=$(whoami)"
 fi

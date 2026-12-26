@@ -1,6 +1,6 @@
 #!/bin/bash
 
-if [ $(whoami) != "root" ];
+if [ "$(whoami)" != "root" ];
 then
 	echo "Root access is required.";
 	echo "Command Usage : sudo installer.sh";
@@ -32,7 +32,7 @@ if [ $flag != 0 ];
 then
 	echo "Would you like to install the required packages? Internet connection is required. [Y/n]  ";
 	read confirmation;
-	if [ $confirmation == 'y' || $confirmation == 'Y' ];
+	if [ "$confirmation" = "y" ] || [ "$confirmation" = "Y" ];
 	then
 		if [ $flag == 1 ];
 		then

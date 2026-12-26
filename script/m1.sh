@@ -41,7 +41,7 @@ function get_root_dir()
 	return $is_root_dir;
     }
 
-    if [ -n $OLDPWD ];then
+    if [ -n "$OLDPWD" ];then
 	local SAVE_OLDPWD="$OLDPWD"
     fi
 
@@ -49,15 +49,15 @@ function get_root_dir()
     local HERE="$PWD";
     local T="";
     is_project_root_dir
-    while [ $is_root_dir != 1 -a "$PWD" != "/" ]; do
+    while [ $is_root_dir != 1 ] && [ "$PWD" != "/" ]; do
 	cd .. > /dev/null;
 	PWD=$(/bin/pwd);
 	T=${PWD};
 	is_project_root_dir
     done;
     is_project_root_dir
-    cd "${HERE}" > /dev/null;
-    if [ -n $SAVE_OLDPWD ];then
+    cd "${HERE}" > /dev/null || return;
+    if [ -n "$SAVE_OLDPWD" ];then
 	OLDPWD=$(echo $SAVE_OLDPWD)
     fi
     unset is_project_root_dir
@@ -67,9 +67,9 @@ function get_root_dir()
 
 function modify_seach_result_file()
 {
-    local r=$(get_root_dir)
-    if [ "${r}" != "" -a "${r}" != "/" ];then
-	local cur_dir="$(/bin/pwd)"
+    local r; r=$(get_root_dir)
+    if [ "${r}" != "" ] && [ "${r}" != "/" ];then
+	local cur_dir; cur_dir="$(/bin/pwd)"
 	#echo "r:$r"
 	#echo "cur_dir:$cur_dir"
 	if [ "${r}" != "${cur_dir}" ];then
@@ -109,7 +109,7 @@ if [ -f ./mg.mk ];then
 		fi
 	done < ./mg.mk
 
-	if [ $(whoami) != "karlzheng" ];then
+	if [ "$(whoami)" != "karlzheng" ];then
 		cp  $SEACH_RESULT_FILE "${HOME}/quickfix.txt"
 	fi
 else
@@ -148,7 +148,7 @@ else
 		    -exec grep -HnI -- "$@" {} + 2>/dev/null \
 		    | tee -a "$SEACH_RESULT_FILE"
 
-	if [ $(whoami) != "karlzheng" ];then
+	if [ "$(whoami)" != "karlzheng" ];then
 		cp  $SEACH_RESULT_FILE "${HOME}/quickfix.txt"
 	fi
 fi

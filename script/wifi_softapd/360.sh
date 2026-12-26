@@ -70,7 +70,7 @@ function clean_up {
     fi
 }
 
-trap 'clean_up;echo "Goodbye"' SIGINT SIGTERM SIGQUIT SIGKILL
+trap 'clean_up;echo "Goodbye"' SIGINT SIGTERM SIGQUIT
 
 if [ ! -d $WIFI_HOME ]; then
     mkdir $WIFI_HOME

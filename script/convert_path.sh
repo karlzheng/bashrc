@@ -24,7 +24,7 @@ convert_path() {
     local intermediate_path=${win_path//\\//}
     # Convert drive letter if present
     if [[ $intermediate_path =~ ^[a-zA-Z]: ]]; then
-        local drive_letter=$(echo $intermediate_path | cut -c1 | tr '[:upper:]' '[:lower:]')
+        local drive_letter; drive_letter=$(echo $intermediate_path | cut -c1 | tr '[:upper:]' '[:lower:]')
         local linux_path="/mnt/$drive_letter${intermediate_path:2}"
     else
         local linux_path=$intermediate_path

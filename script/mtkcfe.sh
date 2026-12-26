@@ -60,7 +60,7 @@ function flash_trx_img()
 
 	function downloadfw_by_cfe()
 	{
-		local p=`cat <<-EOF
+		local p; p=`cat <<-EOF
 		-F "Upload=Upload"
 		EOF`
 		curl -F files=@${dlf} ${p} --referer "http://${flaship}/" \
@@ -71,8 +71,8 @@ function flash_trx_img()
 	{
 		local sf="/tmp/luci_session.file"
 		curl "http://${flaship}/cgi-bin/luci/bs/token" 2>/dev/null > ${sf}
-		local token=$(cat ${sf} | json_xs -t yaml |grep token |awk '{print $2}')
-		local sysauth=$(cat ${sf} | json_xs -t yaml |grep sysauth |awk '{print $2}')
+		local token; token=$(cat ${sf} | json_xs -t yaml |grep token |awk '{print $2}')
+		local sysauth; sysauth=$(cat ${sf} | json_xs -t yaml |grep sysauth |awk '{print $2}')
 		local clean_param=""
 		if [ $# -gt 0 ];then
 			if [ $1 == "clean" ];then
@@ -94,7 +94,7 @@ function flash_trx_img()
 	echo "${dlf} "
 	echo "?"
 	read -p "y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		curl -m 5 "http://${flaship}/cgi-bin/luci/bs/token" |grep token
 		if [ $? == 0 ];then
 			downloadfw_by_openwrt "$@"

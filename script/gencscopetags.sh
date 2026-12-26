@@ -2,7 +2,7 @@
 
 function gencscopetags.sh.func()
 {
-	echo "$0 : $(pwd) : parameters:$@"
+	echo "$0 : $(pwd) : parameters:$*"
 
 	if [ -n "$1" ]; then
 		local file_dir="$1"
@@ -18,12 +18,12 @@ function gencscopetags.sh.func()
 
 	: > cscope.files
 	local file_suffix_list=(c h hh hpp cc cpp cxx hpp java s py yaml)
-	for ext in ${file_suffix_list[@]};do
+	for ext in "${file_suffix_list[@]}";do
 		find ${file_dir} -type f -a ${regex_posix} -regex ".*\.${ext}$"  >> cscope.files
 	done
 
 	local file_list=(Makefile MAKEFILE Kconfig)
-	for fn in ${file_list[@]};do
+	for fn in "${file_list[@]}";do
 		find ${file_dir} -iname ${fn} >> cscope.files
 	done
 	echo "end find"

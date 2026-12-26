@@ -1,6 +1,5 @@
 #!/bin/sh
 
-date_str="$(date +%F_%H%M%S)"
 
 if [ $# -lt 2 ];then
 	target_file="file.tar"

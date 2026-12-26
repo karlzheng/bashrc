@@ -20,8 +20,9 @@
 set -o nounset                              # Treat unset variables as an error
 
 svn_tar_file=""
-for f in $(ls svn_diff_[0-9]*_[0-9]*.tar);
+for f in svn_diff_[0-9]*_[0-9]*.tar;
 do
+    [ -e "$f" ] || continue
   if [[ "x$f" > "x$svn_tar_file" ]];then
     svn_tar_file="$f"
   fi
@@ -31,7 +32,7 @@ if [[ "x$svn_tar_file" != "x" ]];then
   echo "Would you like to un tar $svn_tar_file?"
   echo "input y to confirm, other key to cancle:"
   read yes
-  if [ x"$yes" = "xy" -o x"$yes" = "xY" ];then
+  if [ x"$yes" = "xy" ] || [ x"$yes" = "xY" ];then
     tar xvf "$svn_tar_file"
   fi
 fi

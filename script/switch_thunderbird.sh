@@ -25,6 +25,6 @@ if [ -h ~/.thunderbird ];then
     mv ~/.thunderbird.de ~/.thunderbird
 else
     mv ~/.thunderbird ~/.thunderbird.de
-    ln -s $(pwd)/.thunderbird/ ~/.thunderbird
+    ln -s "$(pwd)"/.thunderbird/ ~/.thunderbird
 fi
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # generate tag file for lookupfile plugin
-echo "$0 : $(pwd) : parameters:$@"
+echo "$0 : $(pwd) : parameters:$*"
 
 #cat << EEOOFF > /dev/null
 LC_ALL='C'
@@ -37,7 +37,7 @@ if [ "x${OS}" = "xOSX" ];then
 			-regex '.*\.\(class\|zip\|tar\|cmd\|png\|gif\|swp\|o\|tmp\|svn-base\|crf\|d\|\
 			svn-work\)' -type f -printf "%p\t%p\t1\n" | sort -f >> fullfilenametags
 	else
-		find $(pwd -P)  -type d -name '.git' -prune -o -type d -name '.repo' -prune \
+		find "$(pwd -P)"  -type d -name '.git' -prune -o -type d -name '.repo' -prune \
 		    -type d -name 'out' -prune -o ! \
 		    -regex '.*\.\(class\|zip\|tar\|cmd\|png\|gif\|swp\|o\|tmp\|svn-base\
 		    \|.DS_Store\

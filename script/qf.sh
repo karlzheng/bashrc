@@ -25,7 +25,7 @@ SEACH_RESULT_FILE="/dev/shm/$(whoami)/quickfix.txt"
 
 echo "$@" | tee -a $SEACH_RESULT_FILE
 
-if [ $(whoami) != "karlzheng" ];then
+if [ "$(whoami)" != "karlzheng" ];then
     cp  $SEACH_RESULT_FILE "${HOME}/quickfix.txt"
 fi
 

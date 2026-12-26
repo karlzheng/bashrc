@@ -153,7 +153,7 @@ else
 fi
 git diff "${DIFF_ARGS[@]}" > "${DIFF_FILE}"
 # Collect target file list
-> "${FILE_LIST}"
+: > "${FILE_LIST}"
 git diff --name-only "${DIFF_ARGS[@]}" >> "${FILE_LIST}"
 if ${INCLUDE_UNTRACKED}; then
     echo ">>> Mode: tracked modified files + untracked new files"

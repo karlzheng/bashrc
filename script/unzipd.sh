@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 ##########################################################################
 # unzipd - Extract <name>.zip into a directory named <name>/ (tar-like),
 #          keeping the timestamps stored inside the archive.

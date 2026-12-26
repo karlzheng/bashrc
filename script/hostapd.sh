@@ -10,7 +10,7 @@ else
 fi
 echo $WLANID
 
-iw list | grep -q '* AP'
+iw list | grep -qF '* AP'
 [ $? -ne 0 ] && echo "No device support AP mode." && exit
 
 rfkill list | grep Wireless -A 3 | grep -q yes
@@ -60,4 +60,5 @@ wpa_pairwise=CCMP TKIP
 rsn_pairwise=CCMP TKIP
 EOF
 
+# shellcheck disable=SC2024
 sudo hostapd -dd /dev/shm/hostapd.conf > /tmp/hostapd.log

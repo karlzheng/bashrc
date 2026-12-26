@@ -2,7 +2,7 @@
 
 echo "Are you sure want to erase userdata ?"
 read -p "y|n" c
-if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 	fastboot erase userdata
 	fastboot erase cache
 else
@@ -12,19 +12,19 @@ fi
 
 function fastbootFlash()
 {
-	echo "fastboot flash $@"
-	fastboot flash $@
+	echo "fastboot flash $*"
+	fastboot flash "$@"
 }
 
 function flashImage()
 {
-	if [ -f primary_gpt_*_32G ];then
+	if compgen -G "primary_gpt_*_32G" > /dev/null;then
 		fastbootFlash  primary_gpt primary_gpt_*_32G
 	fi
-	if [ -f second_gpt_*_32G ];then
+	if compgen -G "second_gpt_*_32G" > /dev/null;then
 		fastbootFlash  second_gpt second_gpt_*_32G
 	fi
-	if [ -f u-boot-E5430-*.bin ];then
+	if compgen -G "u-boot-E5430-*.bin" > /dev/null;then
 		fastbootFlash bootloader u-boot-E5430-*.bin
 	else
 		if [ -f u-boot.bin ];then

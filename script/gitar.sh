@@ -37,10 +37,10 @@ tar rf $tmp_file_name $GIT_DIFF_FILES
 while read l;
 do
 	if [ "x$l" != "x" ];then
-		if [ -f "$l" -o -d "$l" ];then
+		if [ -f "$l" ] || [ -d "$l" ];then
 			tar rf $tmp_file_name "$l"
 		fi
 	fi
 done < $GIT_DIFF_FILES
 
-echo -e "\nsave the modified files to tar file: "$tmp_file_name"\n"
+echo -e "\nsave the modified files to tar file: ${tmp_file_name}\n"

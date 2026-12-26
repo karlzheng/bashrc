@@ -6,12 +6,13 @@ function lst.grep()
 	local of="${HOME}/tmp/tmp_work_file/2.c"
 
 	read -p "Sure grep $(fa) in ${sf} to ${of} y|n ?" c
-	if [ "x${c}" != "xy" -a "x${c}" != "x" ];then
+	if [ "x${c}" != "xy" ] && [ "x${c}" != "x" ];then
 		echo "Cancel!!!"
 		return
 	fi
 
 	#grep ASSERT $(fa) -A 45 |
+	# shellcheck disable=SC2046
 	grep 'Possible Backtrace:' -aA 20 $(fa) | \
 		sed -e 's/\[.*]//' | \
 		grep 'Thread' -B 20 | \

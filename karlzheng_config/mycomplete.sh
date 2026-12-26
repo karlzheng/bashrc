@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2207
 #===============================================================================
 #
 #		   FILE: mycomplete.sh
@@ -43,12 +44,12 @@ function _ct_complete()
 	local j k
 	local k
 	COMPREPLY=()
-	local dir_list=$(compgen -d -- $cur)
+	local dir_list; dir_list=$(compgen -d -- $cur)
 	k="${#COMPREPLY[@]}"
 	for j in $dir_list;do
 		COMPREPLY[k++]=$j
 	done
-	local dir_list=$(compgen -f -- $cur)
+	local dir_list; dir_list=$(compgen -f -- $cur)
 	k="${#COMPREPLY[@]}"
 	for j in $dir_list;
 	do
@@ -62,13 +63,13 @@ function _dnw_complete()
 	local cur=${COMP_WORDS[COMP_CWORD]};
 	local com=${COMP_WORDS[COMP_CWORD-1]};
 	local j k
-	if [[ $COMP_CWORD==1 && -z "$cur" ]];then
+	if [[ $COMP_CWORD == 1 && -z "$cur" ]];then
 		local my_complete_word=(
 		"11111arch/arm/boot/zImage"
 		"11111/media/x/compiled/v4.0-dev/arch/arm/boot/zImage"
 		)
-		COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
-		local dir_list=$(compgen -d)
+		COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
+		local dir_list; dir_list=$(compgen -d)
 		k="${#COMPREPLY[@]}"
 		for j in $dir_list;do
 			COMPREPLY[k++]=$j
@@ -76,12 +77,12 @@ function _dnw_complete()
 	else   #dir complete
 		local k
 		COMPREPLY=()
-		local dir_list=$(compgen -d -- $cur)
+		local dir_list; dir_list=$(compgen -d -- $cur)
 		k="${#COMPREPLY[@]}"
 		for j in $dir_list;do
 			COMPREPLY[k++]=$j
 		done
-		local dir_list=$(compgen -f -- $cur)
+		local dir_list; dir_list=$(compgen -f -- $cur)
 		k="${#COMPREPLY[@]}"
 		for j in $dir_list;
 		do
@@ -147,10 +148,10 @@ function _fastboot_completion()
 										"kernel")
 											COMPREPLY=($(compgen -f -- "${COMP_WORDS[${COMP_CWORD}]}"))
 											local specCompreply=(zImage zImage-dtb arch/arm/boot/zImage arch/arm/boot/zImage-dtb)
-											for f in ${specCompreply[@]};
+											for f in "${specCompreply[@]}";
 											do
 												if [ -f ${f} ];then
-													COMPREPLY=(${f} ${COMPREPLY[*]})
+													COMPREPLY=("${f}" "${COMPREPLY[@]}")
 												fi
 											done
 												;;
@@ -170,7 +171,7 @@ function _ksvn_complete()
 				'svn://172.16.9.63/svn_src'
 				'https://172.16.1.21/svn/IceCreamSandwich'
 		)
-		COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
+		COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
 		return 0
 }
 
@@ -194,12 +195,12 @@ function _mc_complete()
 	local com=${COMP_WORDS[COMP_CWORD-1]};
 	local cur=${COMP_WORDS[COMP_CWORD]};
 	local j k
-	if [[ $COMP_CWORD==1 && -z "$cur" ]];then
+	if [[ $COMP_CWORD == 1 && -z "$cur" ]];then
 		case $com in
 			'mc')
 				if [ -d arch/arm/configs ];then
-					local my_complete_word=$(ls arch/arm/configs/m* -l |awk '{print $8}'|sed "s#.*/##")
-					COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
+					local my_complete_word; my_complete_word=$(ls arch/arm/configs/m* -l |awk '{print $8}'|sed "s#.*/##")
+					COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
 				fi
 				;;
 			*)
@@ -207,8 +208,8 @@ function _mc_complete()
 		esac
 	else
 		if [ -d arch/arm/configs ];then
-			local my_complete_word=$(ls arch/arm/configs/${cur}* -l |awk '{print $8}'|sed "s#.*/##")
-			COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
+			local my_complete_word; my_complete_word=$(ls arch/arm/configs/${cur}* -l |awk '{print $8}'|sed "s#.*/##")
+			COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
 		fi
 	fi
 	return 0
@@ -222,11 +223,11 @@ function _mcd_complete()
 	 case $com in
 	 'mcd')
 		 local my_complete_word=($(cat /dev/shm/${MYUSERNAME}/daily_path))
-		 COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
+		 COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
 		 ;;
 	 'c')
 		 local my_complete_word=($(cat /dev/shm/${MYUSERNAME}/daily_path))
-		 COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
+		 COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
 		 ;;
 	 *)
 		 ;;
@@ -242,7 +243,7 @@ function _mj_complete()
 	 case $com in
 	 'mj')
 		 local my_complete_word=('zImage' "clean" "distclean" "xconfig")
-		 COMPREPLY=($(compgen -W '${my_complete_word[@]}' -- $cur))
+		 COMPREPLY=($(compgen -W "${my_complete_word[*]}" -- $cur))
 		 ;;
 	 *)
 		 ;;

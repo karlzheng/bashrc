@@ -2,19 +2,19 @@
 
 function fastbootFlash()
 {
-	echo "fastboot flash $@"
-	fastboot flash $@
+	echo "fastboot flash $*"
+	fastboot flash "$@"
 }
 
 function flashImage()
 {
-	if [ -f primary_gpt_*_32G ];then
+	if compgen -G "primary_gpt_*_32G" > /dev/null;then
 		fastbootFlash  primary_gpt primary_gpt_*_32G
 	fi
-	if [ -f second_gpt_*_32G ];then
+	if compgen -G "second_gpt_*_32G" > /dev/null;then
 		fastbootFlash  second_gpt second_gpt_*_32G
 	fi
-	if [ -f u-boot-E5430-*.bin ];then
+	if compgen -G "u-boot-E5430-*.bin" > /dev/null;then
 		fastbootFlash bootloader u-boot-E5430-*.bin
 	else
 		if [ -f u-boot.bin ];then

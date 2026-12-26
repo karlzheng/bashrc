@@ -19,4 +19,5 @@
 
 set -o nounset                              # Treat unset variables as an error
 
-ssh -fN -R 2222:localhost:22 $(whoami)@${host}
+host="${host:-}"
+ssh -fN -R 2222:localhost:22 "$(whoami)"@${host}

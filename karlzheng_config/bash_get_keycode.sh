@@ -81,7 +81,7 @@ function bash_get_keycode()
 
 		function ReadKey()
 		{
-				unset UInput[@]
+				unset 'UInput[@]'
 				local escapeSequence
 				local REPLY
 
@@ -98,6 +98,7 @@ function bash_get_keycode()
 										$'\e'[^[:cntrl:]]) echo -n "A-${escapeSequence:1}"
 												;;
 										${CSI}[0-9]*[ABCDEFHIOZPQRSz~])
+												# shellcheck disable=SC2206
 												local CSI_Params=( ${escapeSequence//[!0-9]/ } )
 												local CSI_Func="${escapeSequence:${#escapeSequence}-1}"
 												case "${CSI_Func}" in
@@ -123,6 +124,7 @@ function bash_get_keycode()
 																;;
 												esac ;;
 										${SS3}*[ABCDEFHPQRSIO~])
+												# shellcheck disable=SC2206
 												local SS3_Params=( ${escapeSequence//[!0-9]/ } )
 												local SS3_Func="${escapeSequence:${#escapeSequence}-1}"
 												case "${SS3_Func}" in

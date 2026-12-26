@@ -6,7 +6,7 @@
 #echo "end gtags"
 
 echo "begin ctags"
-echo "$0 : $(pwd) : parameters:$@"
+echo "$0 : $(pwd) : parameters:$*"
 if [ -n "$1" ]; then
     #ctags -R $1
 	ctags -R --links=no --fields=+lS $1

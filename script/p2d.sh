@@ -29,15 +29,15 @@ if [ -f "$(pwd)/$1" ];then
     file="$(pwd)/$1"
 fi
 
-cd /dev/shm
-if [ -d a -o -f a ];then
-    if [ -d a.old -o -f a.old ];then
+cd /dev/shm || exit 1
+if [ -d a ] || [ -f a ];then
+    if [ -d a.old ] || [ -f a.old ];then
 	/bin/rm a.old -rf
     fi
     mv a a.old
 fi
-if [ -d b -o -f b ];then
-    if [ -d b.old -o -f b.old ];then
+if [ -d b ] || [ -f b ];then
+    if [ -d b.old ] || [ -f b.old ];then
 	/bin/rm b.old -rf
     fi
     mv b b.old

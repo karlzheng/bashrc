@@ -1,21 +1,23 @@
 #!/bin/bash -l
 
+atlassianxsrftoken="${atlassianxsrftoken:-}"
+
 function get_jira_attch_files()
 {
 	if [ $# -ge 1 ];then
 		local url=$1
 		shift
 	else
-		local url=$(ds)
+		local url; url=$(ds)
 	fi
-	local fn=$(echo ${url##*/})
-	local jn=$(echo ${url%/*})
+	local fn; fn=$(echo ${url##*/})
+	local jn; jn=$(echo ${url%/*})
 	jira_number=$(echo ${jn##*/})
 	echo "${url} ${jira_number} ${fn}"
 	fn="${jira_number}.${fn}"
 
-	local prefix=$(echo ${url%%//*})
-	local suffix=$(echo ${url##*//})
+	local prefix; prefix=$(echo ${url%%//*})
+	local suffix; suffix=$(echo ${url##*//})
 
 	local cmd="import urllib; print urllib.quote('${suffix}')"
 	suffix=$(python -c "${cmd}")

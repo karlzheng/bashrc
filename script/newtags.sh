@@ -8,12 +8,10 @@
 # vars
 PRJ_DIR="$(pwd)"
 echo "PRJ_DIR:$PRJ_DIR"
-PRJ_TAG_FILE=${PRJ_DIR}/tags
 PRJ_MOD_TAG_FILE=${PRJ_DIR}/newtags
 PRJ_MOD_CSCOPE_FILE=${PRJ_DIR}/newcscope.out
 MOD_FILES=${PRJ_DIR}/mod_files
 
-FIND=/usr/bin/find
 CTAGS=/usr/bin/ctags
 CSCOPE=/usr/bin/cscope
 

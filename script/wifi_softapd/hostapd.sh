@@ -3,7 +3,7 @@
 #http://forum.ubuntu.org.cn/viewtopic.php?t=445579
 #https://github.com/yajin/360-wifi-linux
 
-iw list | grep -q '* AP'
+iw list | grep -qF '* AP'
 [ $? -ne 0 ] && echo "No device support AP mode." && exit
 
 rfkill list | grep Wireless -A 3 | grep -q yes
@@ -47,4 +47,5 @@ wpa_pairwise=TKIP
 rsn_pairwise=CCMP
 EOF
 
+# shellcheck disable=SC2024
 sudo hostapd -dd /dev/shm/hostapd.conf > /dev/shm/hostapd.log

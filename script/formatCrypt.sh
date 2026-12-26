@@ -46,7 +46,7 @@ function format_crypt_disk()
 				mkdir $imgdir
 			fi
 			sudo mount /dev/mapper/$imgdir $imgdir
-			sudo chown $(whoami).$(whoami) $imgdir -R
+			sudo chown "$(whoami)"."$(whoami)" $imgdir -R
 			sleep 2
 			sudo umount $imgdir
 			sudo cryptsetup remove /dev/mapper/$imgdir

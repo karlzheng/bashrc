@@ -24,15 +24,15 @@ function unPatchZip()
 	mkdir -p ${d}
 	local IFS=$'\n'
 	echo "unzip $(ls -tr ~/sspatch/*.zip | tail -n 1) -d ${d}"
-	unzip $(ls -tr ~/sspatch/*.zip | tail -n 1) -d ${d}
+	unzip "$(ls -tr ~/sspatch/*.zip | tail -n 1)" -d ${d}
 	echo ""
 }
 
 function gitamAfile()
 {
 	pwd
-	echo "git am -s $@"
-	git am -s $@
+	echo "git am -s $*"
+	git am -s "$@"
 }
 
 function makeAndroiAndKernelGitAM()
@@ -40,11 +40,12 @@ function makeAndroiAndKernelGitAM()
 	local d=~/tmp/sspatch
 	if [ -d bionic ] && [ -d packages ];then
 		if [ -f ${d}/android/android_update.zip ];then
-			unzip -DD -d $(pwd) ${d}/android/android_update.zip
+			unzip -DD -d "$(pwd)" ${d}/android/android_update.zip
 		else
 			ls ${d}/android/gtar*.tar 1>/dev/null 2>&1
 			if [ $? == 0 ];then
-				for f in $(ls ${d}/android/gtar*.tar);do
+				for f in ${d}/android/gtar*.tar;do
+				    [ -e "$f" ] || continue
 					echo "tar xmf ${f}"
 					tar xmf ${f}
 				done
@@ -55,17 +56,17 @@ function makeAndroiAndKernelGitAM()
 			fi
 		fi
 	else
-		if [ -d */bionic ] && [ -d */packages ];then
-			local androidDir=$(dirname $(ls */bionic -d))
-			cd ${androidDir}
+		if compgen -G "*/bionic" > /dev/null && compgen -G "*/packages" > /dev/null;then
+			local androidDir; androidDir=$(dirname "$(ls */bionic -d)")
+			cd ${androidDir} || return
 			if [ -f ${d}/android/android_update.zip ];then
-				unzip -DD -d $(pwd) ${d}/android/android_update.zip
+				unzip -DD -d "$(pwd)" ${d}/android/android_update.zip
 			else
 				for f in $(ls ${d}/android/*.patch |sort);do
 					gitamAfile ${f}
 				done
 			fi
-			cd -
+			cd - || return
 		fi
 	fi
 
@@ -75,19 +76,19 @@ function makeAndroiAndKernelGitAM()
 		done
 	else
 		if [ -d kernel/android ] && [ -d kernel/drivers ];then
-			cd kernel
+			cd kernel || return
 			for f in $(ls ${d}/kernel/*.patch |sort);do
 				gitamAfile ${f}
 			done
-			cd -
+			cd - || return
 		else
-			if [ -d *kern*/Documentation ];then
-				local kernelDir=$(dirname $(ls *kern*/Documentation -d))
-				cd ${kernelDir}
+			if compgen -G "*kern*/Documentation" > /dev/null;then
+				local kernelDir; kernelDir=$(dirname "$(ls *kern*/Documentation -d)")
+				cd ${kernelDir} || return
 				for f in $(ls ${d}/kernel/*.patch |sort);do
 					gitamAfile ${f}
 				done
-				cd -
+				cd - || return
 			fi
 		fi
 	fi
@@ -104,8 +105,8 @@ function makeAndroiAndKernelGitAM()
 			done
 			cd -
 		else
-			if [ -d *uboot*/onenand_ipl ];then
-				local ubootDir=$(dirname $(ls *uboot*/onenand_ipl -d))
+			if compgen -G "*uboot*/onenand_ipl" > /dev/null;then
+				local ubootDir; ubootDir=$(dirname "$(ls *uboot*/onenand_ipl -d)")
 				cd ${ubootDir}
 				for f in $(ls ${d}/uboot/*.patch |sort);do
 					gitamAfile ${f}

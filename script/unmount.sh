@@ -3,7 +3,7 @@
 for img in $(dir *.img);
 do
     imgdir=${img%%.*}
-    mount |grep "$imgdir" | grep "$(basename $(pwd))"
+    mount |grep "$imgdir" | grep "$(basename "$(pwd)")"
     if [ $? == 0 ];then
         echo "unmount:"$imgdir
         sudo umount $imgdir

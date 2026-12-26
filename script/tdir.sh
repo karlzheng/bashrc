@@ -8,7 +8,7 @@ do
 	case $1 in
 		-l | -level)
 			shift
-			project="$1"
+			level="$1"
 			;;
 		-d | -dir)
 			only_dir="-d"

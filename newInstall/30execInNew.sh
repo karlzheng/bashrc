@@ -5,7 +5,7 @@
 #sudo bash -c "cat /tmp/tmp.txt >> /etc/fuse.conf
 #sudo chmod a+r /etc/fuse.conf
 
-cd /tmp
+cd /tmp || exit 1
 dpkg -l | grep ^ii |awk '{print $2}' > org.list
 
 #python -c "open('toInst.list', 'w').writelines(set(open('inst.list').\
@@ -31,4 +31,4 @@ done
 #rm /tmp/org.list
 #rm /tmp/toInst.list
 
-cd -
+cd - || exit 1

@@ -78,7 +78,7 @@ export LESS_TERMCAP_so=$'\E[01;44;33m'
 export LESS_TERMCAP_ue=$'\E[0m'
 export LESS_TERMCAP_us=$'\E[01;33m'
 export NODE_PATH=/usr/lib/nodejs:/usr/lib/node_modules:/usr/share/javascript:/usr/local/lib:
-export PAGER="`which less` -s"
+export PAGER; PAGER="`which less` -s"
 #export PROMPT_COMMAND="history -a;$PROMPT_COMMAND"
 #export PROMPT_COMMAND="history -a;history -n;$PROMPT_COMMAND"
 #export PROMPT_COMMAND="history -a"
@@ -139,6 +139,7 @@ fi
 alias LS='ls'
 #alias adb_="sudo adb kill-server && sudo adb start-server"
 alias CD='cd'
+# shellcheck disable=SC2139
 alias cdance_rsync="rsync -avurP ${HOME}/rjb/BSP/BSP_PRIVATE/ /media/sdb9/work/BSP_PRIVATE/"
 alias cdg='cd /media/work/kernel/meizu/git/mx/linux-2.6.35-mx-rtm'
 alias ck="cd /media/cdriver/work/kernel/meizu/"
@@ -149,6 +150,7 @@ alias cw="cd /media/work/"
 alias git_vim_diff="git diff --no-ext-diff -w |vim -R -"
 #alias grep='grep --exclude-dir=.svn --exclude="*.o" --exclude="*.o.cmd" '
 alias j='jobs '
+# shellcheck disable=SC2142
 alias killgtags="ps |grep global|awk '{print \$1}'|xargs kill -9;ps |grep gtags|awk '{print \$1}'|xargs kill -9"
 alias LA='ls -latr'
 #alias la='ls -latr'
@@ -166,12 +168,15 @@ alias mv='mv -i '
 alias mz='make zImage -j32 '
 alias MZ='mz'
 alias po='popd'
+# shellcheck disable=SC2139
 alias pp="cat -n ${HOME}/dev/${MYUSERNAME}/daily_path"
 alias sb='source ~/bashrc/karlzheng_config/mybashrc.sh'
 alias slog='svn log | tac '
 alias smbmount242_home='sudo smbmount //172.16.10.242/home/ /media/242/ -o iocharset=utf8,username=${MYUSERNAME},dir_mode=0777,file_mode=0777'
 alias smbmount242='mount |grep -q 242; if [ $? = 0 ];then sudo umount /media/x;fi;sudo smbmount //172.16.10.242/home/svn /media/x/ -o iocharset=utf8,dir_mode=0777,file_mode=0777,username=${MYUSERNAME}'
+# shellcheck disable=SC2142
 alias svnaw="svn diff --diff-cmd=diff | grep ^Index | awk '{printf \$2 \" \"}END{print \" \"}'"
+# shellcheck disable=SC2142
 alias svnaw_touch="svn diff --diff-cmd=diff | grep ^Index | awk '{printf \$2 \" \"}END{print \" \"}' |xargs touch"
 alias VI='vi'
 alias um="umount "
@@ -220,8 +225,9 @@ function addtimestamp()
 
 function alert()
 {
+	local ret=$?
 	if [ "x${OS}" == "xOSX" ];then
-		local message="$@"
+		local message="$*"
 		osascript<<-EOF
 		tell application "Finder"
 			activate
@@ -229,14 +235,14 @@ function alert()
 		end tell
 		EOF
 	else
-		notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)"
+		notify-send --urgency=low -i "$([ "$ret" = 0 ] && echo terminal || echo error)"
 		#"$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"
 	fi
 }
 
 function androidsetrootpath()
 {
-	export ANDROID_SRC_ROOT="$(pwd)"
+	export ANDROID_SRC_ROOT; ANDROID_SRC_ROOT="$(pwd)"
 }
 
 function atar()
@@ -268,7 +274,7 @@ function append_daily_path()
 		~/person_tools/
 		);
 		[ -f ${HOME}/dev/${MYUSERNAME}/daily_path ] || touch ${HOME}/dev/${MYUSERNAME}/daily_path
-		for p in ${path_list[@]}; do
+		for p in "${path_list[@]}"; do
 			if [ -d ${p} ];then
 				grep -q "^$p$"	${HOME}/dev/${MYUSERNAME}/daily_path
 				if [ $? != 0 ]; then
@@ -288,9 +294,9 @@ function append_daily_path()
 function attach.usb.serial()
 {
 	#usb_serial=$(/bin/ls /dev/tty.u*)
-	local us=$(VBoxManage list usbhost | grep "FT232R USB UART" -B 7 | grep UUID | awk '{print $2}')
+	local us; us=$(VBoxManage list usbhost | grep "FT232R USB UART" -B 7 | grep UUID | awk '{print $2}')
 
-	for u in ${us[@]}; do
+	for u in "${us[@]}"; do
 		VBoxManage controlvm default usbattach ${u};
 	done
 }
@@ -298,11 +304,11 @@ function attach.usb.serial()
 function addversion()
 {
 	if [ -e $VERSIONFILE ];then
-		local v=$(verincrease.sh $VERSIONFILE);
+		local v; v=$(verincrease.sh $VERSIONFILE);
 		echo $v > $VERSIONFILE;
 		git diff $VERSIONFILE
 		read -p "commit $1? y|n" c
-		if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+		if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 			git add $VERSIONFILE
 			git commit  -m "bump up version to $(cat $VERSIONFILE)"
 			git push
@@ -341,14 +347,14 @@ function bcp()
 
 function brm()
 {
-	echo "Are you really want to remove $@ ?"
+	echo "Are you really want to remove $* ?"
 	read -p "y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		# set field seperator for bash
 		local IFS=$'\n'
-		echo "/bin/rm -rf $@"
+		echo "/bin/rm -rf $*"
 		while [ "x$1" != x ];do
-			if [ -f "$1" -o -d "$1" ];then
+			if [ -f "$1" ] || [ -d "$1" ];then
 				local d=${1%/}
 				/bin/mv $d $d.dir.tmp
 				/bin/rm -rf $d.dir.tmp &
@@ -356,7 +362,7 @@ function brm()
 			shift
 		done
 	else
-		echo "Removing $@ cancled !!"
+		echo "Removing $* cancled !!"
 	fi
 }
 
@@ -379,7 +385,8 @@ function clf()
 	echo "$(fa)"
 
 	read -p "Are you sure to clang-format -i it y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+		# shellcheck disable=SC2046
 		clang-format -i $(fa)
 	fi
 }
@@ -416,39 +423,39 @@ function cp()
 {
 	local c
 
-	echo "Are you really want to cp -a $@ ?"
+	echo "Are you really want to cp -a $* ?"
 	read -p "y|n" c
 
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
-		echo "cp -a $@"
-		/bin/cp -a $@
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
+		echo "cp -a $*"
+		/bin/cp -a "$@"
 	else
-		echo "Cancle cp -a $@"
+		echo "Cancle cp -a $*"
 	fi
 }
 
 function cx()
 {
-	echo "Are you really want to chmod u+x $@ ?"
+	echo "Are you really want to chmod u+x $* ?"
 	read -p "y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
-		echo "chmod u+x $@"
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
+		echo "chmod u+x $*"
 		chmod u+x "$@"
 	else
-		echo "Cancle chmod u+x $@"
+		echo "Cancle chmod u+x $*"
 	fi
 }
 
 function del_carried_return()
 {
-		find -name "*.h" -o -name "*.c" |xargs sed -I '' -e "s#\r\n#\n#gc"
+		find . \( -name "*.h" -o -name "*.c" \) -print0 |xargs -0 sed -I '' -e "s#\r\n#\n#gc"
 }
 
 function emulator_env()
 {
-	export PATH=$(pwd)/out/host/linux-x86/bin:$PATH
-	export ANDROID_PRODUCT_OUT=$(pwd)/out/target/product/generic
-	export ANDROID_SWT=$(pwd)/out/host/linux-x86/framework
+	export PATH; PATH=$(pwd)/out/host/linux-x86/bin:$PATH
+	export ANDROID_PRODUCT_OUT; ANDROID_PRODUCT_OUT=$(pwd)/out/target/product/generic
+	export ANDROID_SWT; ANDROID_SWT=$(pwd)/out/host/linux-x86/framework
 }
 
 function lstrash()
@@ -478,9 +485,9 @@ function d()
 
 function detach.usb.serial()
 {
-	local us=$(VBoxManage list usbhost | grep "FT232R USB UART" -B 7 | grep UUID | awk '{print $2}')
+	local us; us=$(VBoxManage list usbhost | grep "FT232R USB UART" -B 7 | grep UUID | awk '{print $2}')
 
-	for u in ${us[@]}; do
+	for u in "${us[@]}"; do
 		VBoxManage controlvm default usbdetach ${u};
 	done
 }
@@ -498,7 +505,8 @@ function diff()
 function dkrma()
 {
 	read -p " docker rm $(docker ps -a -q) y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+		# shellcheck disable=SC2046
 		docker rm $(docker ps -a -q)
 	fi
 }
@@ -514,16 +522,16 @@ function dl()
 
 function dnw()
 {
-	local dnwpro=$(which dnw)
+	local dnwpro; dnwpro=$(which dnw)
 	if [ $? != 0 ];then
 		echo "last command is okay! exit!!"
 		return 1
 	fi
 	if [ $# -ge 1 ];then
-		local START_TIME=`date +%s`
-		local filename="$(echo ${1/11111/})"
+		local START_TIME; START_TIME=`date +%s`
+		local filename; filename="$(echo ${1/11111/})"
 		${dnwpro} "$filename"
-		local END_TIME=`date +%s`
+		local END_TIME; END_TIME=`date +%s`
 		local ELAPSED_TIME
 		let "ELAPSED_TIME=$END_TIME-$START_TIME"
 		echo
@@ -544,14 +552,14 @@ function docker.commit.sh()
 
 	read -p "Sure commit ${id} to  ${name}? y|n" c
 
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		docker commit ${id} ${name}
 	fi
 }
 
 function docker.bash.sh()
 {
-	local mydockerid=$(docker ps | grep Up | awk -v col=1 '{print $col}')
+	local mydockerid; mydockerid=$(docker ps | grep Up | awk -v col=1 '{print $col}')
 
 	docker exec -it ${mydockerid} /bin/bash
 }
@@ -565,7 +573,7 @@ function dos2unix.all.sh()
 function ds()
 {
 	if [ -f ${HOME}/tmp/scratch ];then
-		local vars=$(cat ${HOME}/tmp/scratch|head -n 1|tr -d "\r"|tr -d "\n")
+		local vars; vars=$(cat ${HOME}/tmp/scratch|head -n 1|tr -d "\r"|tr -d "\n")
 		echo $vars
 	fi
 }
@@ -573,7 +581,7 @@ function ds()
 function dsc()
 {
 	if [ -f ${HOME}/tmp/scratch ];then
-		local vars=$(cat ${HOME}/tmp/scratch | head -n 1 | tr -d "\r" | tr -d "\n")
+		local vars; vars=$(cat ${HOME}/tmp/scratch | head -n 1 | tr -d "\r" | tr -d "\n")
 		echo $vars | sed -e 's/commit //'
 	fi
 }
@@ -627,18 +635,19 @@ function ea()
 
 function ef()
 {
+	# shellcheck disable=SC2046
 	echo $(fa)
 }
 
 function em.sh()
 {
 	local fn="${HOME}/tmp/tmp_work_file/1.c"
-	local src="$(fa)"
+	local src; src="$(fa)"
 	local c
 
 	read -p "Are you sure expand macro for ${src} to ${fn} y|n ?" c
 
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 		cd build
 		arm-none-eabi-gcc -DBUILD_VERSION=v2.5.0-rc3-43-gcc8686498a91 -DKERNEL -D_FORTIFY_SOURCE=2 -D__PROGRAM_START -D__ZEPHYR_SUPERVISOR__ -D__ZEPHYR__=1 -I../kernel/include -I../arch/arm/include -I../include -Izephyr/include/generated -I../soc/arm/bes_m4f/2500z -I/Users/karlzheng/zephyrproject/modules/hal/cmsis/CMSIS/Core/Include -isystem ../lib/libc/minimal/include -isystem /usr/local/Caskroom/gcc-arm-embedded/9-2020-q2-update/gcc-arm-none-eabi-9-2020-q2-update/bin/../lib/gcc/arm-none-eabi/9.3.1/include -isystem /usr/local/Caskroom/gcc-arm-embedded/9-2020-q2-update/gcc-arm-none-eabi-9-2020-q2-update/bin/../lib/gcc/arm-none-eabi/9.3.1/include-fixed -Os -imacros /Users/karlzheng/zephyrproject/zephyr/build/zephyr/include/generated/autoconf.h -ffreestanding -fno-common -g -mcpu=cortex-m4 -mthumb -mabi=aapcs -imacros /Users/karlzheng/zephyrproject/zephyr/include/toolchain/zephyr_stdint.h -Wall -Wformat -Wformat-security -Wno-format-zero-length -Wno-main -Wno-pointer-sign -Wpointer-arith -Wno-address-of-packed-member -Wno-unused-but-set-variable -Werror=implicit-int -fno-asynchronous-unwind-tables -fno-pie -fno-pic -fno-strict-overflow -fno-reorder-functions -fno-defer-pop -fmacro-prefix-map=/Users/karlzheng/zephyrproject/zephyr/samples/basic/blinky=CMAKE_SOURCE_DIR -fmacro-prefix-map=/Users/karlzheng/zephyrproject/zephyr=ZEPHYR_BASE -fmacro-prefix-map=/Users/karlzheng/zephyrproject=WEST_TOPDIR -ffunction-sections -fdata-sections -std=c99 -nostdinc -MD -MT ${fn} -MF ${fn}.d -E -fdirectives-only -c ${src} -o ${fn}
 		yes|ksformat.sh ${fn}
@@ -652,7 +661,7 @@ function ep()
 		echo 'Origin PATH:'
 		echo "${PATH}"
 		echo 'set: export PATH= ${PATH}'
-		export PATH="$@":${PATH}:
+		export PATH="$*":${PATH}:
 	fi
 	echo 'export PATH= ${PATH} :'
 	echo "${PATH}"
@@ -665,7 +674,8 @@ function et()
 	cat ${f}
 	echo ""
 	read -p "exec ${f} y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+		# shellcheck source=/dev/null
 		source ${f}
 	fi
 }
@@ -673,13 +683,14 @@ function et()
 function ey()
 {
 	local c
-	if [ -f ${HOME}/dev/$(whoami)/yank.txt ];then
+	if [ -f ${HOME}/dev/"$(whoami)"/yank.txt ];then
 		echo "${HOME}/dev/$(whoami)/yank.txt :"
-		cat ${HOME}/dev/$(whoami)/yank.txt
+		cat ${HOME}/dev/"$(whoami)"/yank.txt
 		read -p "exec y|n ?" c
-		if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
-			source ${HOME}/dev/$(whoami)/yank.txt
-			history -s "$(cat ${HOME}/dev/$(whoami)/yank.txt | head -n 1)"
+		if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
+			# shellcheck source=/dev/null
+			source ${HOME}/dev/"$(whoami)"/yank.txt
+			history -s "$(cat ${HOME}/dev/"$(whoami)"/yank.txt | head -n 1)"
 		fi
 	else
 		echo "No ${HOME}/dev/$(whoami)/yank.txt"
@@ -693,15 +704,15 @@ function f()
 
 function fa()
 {
-	if [ -f ${HOME}/dev/$(whoami)/absfa ];
-		then cat ${HOME}/dev/$(whoami)/absfa
+	if [ -f ${HOME}/dev/"$(whoami)"/absfa ];
+		then cat ${HOME}/dev/"$(whoami)"/absfa
 	fi
 }
 
 function fb()
 {
-	if [ -f ${HOME}/dev/$(whoami)/absfb ];
-		then cat ${HOME}/dev/$(whoami)/absfb
+	if [ -f ${HOME}/dev/"$(whoami)"/absfb ];
+		then cat ${HOME}/dev/"$(whoami)"/absfb
 	fi
 }
 
@@ -756,7 +767,7 @@ function gac()
 {
 	read -p "Are you sure add all git modified y|n ?" c
 
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 		local fn=~/tmp/gitcommit.msg.txt
 
 		git add -A "$@"
@@ -776,6 +787,8 @@ function gau()
 	git add -u "$@"
 }
 
+# shellcheck disable=SC2120
+# shellcheck disable=SC2120
 function gb()
 {
 	git branch --show-current "$@"
@@ -792,14 +805,14 @@ function gba()
 
 function gbi()
 {
-	readEnsureKey "gitbook init . $@"
+	readEnsureKey "gitbook init . $*"
 	[ $? == 0 ] || return
 	gitbook init . "$@"
 }
 
 function gbs()
 {
-	readEnsureKey "gitbook serve $@"
+	readEnsureKey "gitbook serve $*"
 	[ $? == 0 ] || return
 	gitbook serve "$@"
 }
@@ -839,7 +852,7 @@ function gd()
 
 function gda()
 {
-	git diff $(dsc)^ $(dsc) "$@"
+	git diff "$(dsc)"^ "$(dsc)" "$@"
 }
 
 function gdc()
@@ -952,7 +965,7 @@ function gi()
 function ginit()
 {
 	read -p "init git repo dir y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 		git init .
 		git add -A
 		git commit -s -m "init."
@@ -989,7 +1002,7 @@ function gkd()
 	if [ $# -ge 1 ];then
 		gitk "$@" &
 	else
-		gitk $(dsc) &
+		gitk "$(dsc)" &
 	fi
 }
 
@@ -998,6 +1011,7 @@ function gkf()
 	if [ $# -ge 1 ];then
 		gitk "$@" &
 	else
+		# shellcheck disable=SC2046
 		gitk $(fa) &
 	fi
 }
@@ -1012,7 +1026,7 @@ function gm.sh()
 	local fn=${HOME}/tmp/m.tar
 
 	read -p "Sure tar to  ${fn}? y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		if [ -f ${fn} ];then
 			/bin/mv -f ${fn} ${fn}.old
 		fi
@@ -1024,7 +1038,7 @@ function gt()
 {
 	if [ -f /tmp/file.tar ];then
 		tar tf /tmp/file.tar
-		read -p "Decompressed ?" choose
+		read -r -p "Decompressed ?"
 		tar xf /tmp/file.tar
 	else
 		echo "no /tmp/file.tar"
@@ -1102,12 +1116,14 @@ function gitsvnup()
 {
 		echo "git svn fetch"
 		git svn fetch
-		while [ $? != 0 ]; do
-				echo "git svn fetch result:$?"
+		local ret=$?
+		while [ $ret != 0 ]; do
+				echo "git svn fetch result:$ret"
 				sleep 0.5
 				git svn fetch
+				ret=$?
 		done
-		echo "git svn fetch okay. result:$?"
+		echo "git svn fetch okay. result:$ret"
 		git rebase --onto git-svn --root
 }
 
@@ -1122,7 +1138,7 @@ function gitdiffmodified()
 function gittar()
 {
 		# http://blog.csdn.net/free2o/archive/2009/03/11/3981786.aspx
-	local name=$(pwd)
+	local name; name=$(pwd)
 	name=${name##*/}
 
 	if [ ! "$1" ]; then
@@ -1130,7 +1146,7 @@ function gittar()
 		return 1
 	fi
 
-	local date=$(TZ=UTC date '+%Y%m%d.%H%M')
+	local date; date=$(TZ=UTC date '+%Y%m%d.%H%M')
 	local pkg="$name-$date"
 	local dir=".."
 	local tar="$dir/$pkg.tar.gz"
@@ -1161,7 +1177,6 @@ function gla()
 
 function glg()
 {
-	local logfile="${HOME}/tmp/tee.log"
 
 	#echo "git log $@ > ${logfile}"
 	#git log "$@" > ${logfile}
@@ -1172,19 +1187,19 @@ function gp()
 {
 	local c
 	read -p "git pull current dir y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 		git pull "$@"
 	fi
 }
 
 function gpa()
 {
-	local cbr=$(git rev-parse --abbrev-ref HEAD)
+	local cbr; cbr=$(git rev-parse --abbrev-ref HEAD)
 	local rb
 	local c
 
 	read -p "git pull all branches in current dir y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 		git fetch --tags
 		for br in `git branch -r|grep -v HEAD`;do
 			echo ${br};
@@ -1206,21 +1221,21 @@ function gpa()
 
 function gpc()
 {
-	if [ -n $OLDPWD ];then
+	if [ -n "$OLDPWD" ];then
 		local SAVE_OLDPWD="$OLDPWD"
 	fi
 	if [ -d ~/bashrc ];then
-		pushd ~/bashrc
+		pushd ~/bashrc || return
 		git pull
-		popd
+		popd || return
 	fi
 	if [ -d ~/vimrc ];then
 		#git --git-dir ~/vimrc pull
-		pushd ~/vimrc
+		pushd ~/vimrc || return
 		git pull
-		popd
+		popd || return
 	fi
-	if [ -n $SAVE_OLDPWD ];then
+	if [ -n "$SAVE_OLDPWD" ];then
 		OLDPWD=$(echo $SAVE_OLDPWD)
 	fi
 }
@@ -1229,7 +1244,7 @@ function gpra()
 {
 	local c
 	read -p "git pull all remote branches in current dir y|n ?" c
-	if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 		git pull --all
 		git branch -r | grep -v '\->' | while read remote; do git branch --track "${remote#origin/}" "$remote"; done
 		git fetch --all
@@ -1242,7 +1257,7 @@ function gps()
 	if [ -d .git ];then
 		local c
 		read -p "git push y|n ?" c
-		if [ "x${c}" == "xy" -o "x${c}" == "x" ];then
+		if [ "x${c}" == "xy" ] || [ "x${c}" == "x" ];then
 			git push "$@"
 		fi
 	fi
@@ -1284,9 +1299,9 @@ function ha()
 	history 10 |sort -r > ${HOME}/dev/${MYUSERNAME}/hist10.txt
 	while read line;
 	do
-		local cmd_line=$(echo "$line" |sed -e "s/\s*[0-9]*\s*\(.*\)/\1/")
+		local cmd_line; cmd_line=$(echo "$line" |sed -e "s/\s*[0-9]*\s*\(.*\)/\1/")
 		local is_ignore_cmd=0
-		for cmd in ${ignore_cmd_list[@]};
+		for cmd in "${ignore_cmd_list[@]}";
 		do
 			if [ x"$cmd_line" == x"$cmd" ]; then
 				is_ignore_cmd=1
@@ -1307,7 +1322,7 @@ function hd()
 
 function he()
 {
-	local cmd_line=$(tail -1 ${HOME}/dev/${MYUSERNAME}/hist_cmd.txt|tr -d "\r"|tr -d "\n")
+	local cmd_line; cmd_line=$(tail -1 ${HOME}/dev/${MYUSERNAME}/hist_cmd.txt|tr -d "\r"|tr -d "\n")
 	echo "$cmd_line"
 	history -s "$cmd_line"
 	#exec "$cmd_line"
@@ -1323,6 +1338,7 @@ function hex.sort.sh()
 {
 	#https://blog.csdn.net/cuma2369/article/details/107668815
 	#perl -lpe '$_=hex' $(fa) | paste -d" " - $(fa) | sort -n | cut -d" " -f 2-
+	# shellcheck disable=SC2046
 	perl -lpe '$_=hex' $(fa) | paste -d" " - $(fa) | sort -n -r
 }
 
@@ -1344,7 +1360,7 @@ function hp()
 {
 	local file_list=(~/person_tools/headneck.jpg ~/person_tools/programmer.png)
 	local f;
-	for f in ${file_list[@]}; do
+	for f in "${file_list[@]}"; do
 		if [ -f "${f}" ];then
 			if [ "x${OS}" == "xOSX" ];then
 				open "${f}" &
@@ -1379,9 +1395,9 @@ function javadebug()
 function k()
 {
 	read -p "Are you sure want to kill all jobs? y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		while true;do
-			local jc=$(jobs|wc -l)
+			local jc; jc=$(jobs|wc -l)
 			echo $jc
 			if [[ ${jc} != 0 ]];then
 				for i in $(jobs | awk '{print $1}' | sed -e 's#\[\(.*\)\].*#\1#'); do
@@ -1412,7 +1428,7 @@ klogg()
 
 function ksf.all.sh()
 {
-	find . -type d -name '.git' -prune -o -type d -name 'out' -prune -o -regex '.*\.\(h\|c\|cpp\)' -type f 2>&1 3>&1 | xargs -I{} bash -l -c "ksformat.sh {}"
+	find . -type d -name '.git' -prune -o -type d -name 'out' -prune -o -regex '.*\.\(h\|c\|cpp\)' -type f -print0 2>&1 3>&1 | xargs -0 -I{} bash -l -c "ksformat.sh {}"
 }
 
 function ksformat.sh()
@@ -1427,7 +1443,7 @@ function ksformat.sh()
 
 	read -p "Sure to format ${fn} using kernel code style ? y|n" c
 
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		astyle ${fn}
 		uncrustify --no-backup ${fn}
 		clang-format -i ${fn}
@@ -1439,7 +1455,7 @@ function ksvn()
 	if [ $# -lt 1 ];then
 		if [ -d .svn ];then
 			#local svnurl=$(svn info | grep URL | awk '{print $2}')
-			local svnurl=$(svn info | grep URL)
+			local svnurl; svnurl=$(svn info | grep URL)
 			svnurl=$(echo ${svnurl##URL: })
 			kdesvn "$svnurl" &
 		fi
@@ -1499,7 +1515,7 @@ function lsd()
 
 function lsdu()
 {
-	ls -d */ | xargs du -sh
+	du -sh */
 }
 
 function lz()
@@ -1520,7 +1536,7 @@ function m()
 
 function mc()
 {
-	local cpu_nr=$(/bin/grep processor /proc/cpuinfo \
+	local cpu_nr; cpu_nr=$(/bin/grep processor /proc/cpuinfo \
 		| /usr/bin/awk '{field=$NF};END{print(field+1)*2}')
 
 	if [ $# -eq 0 ];then
@@ -1538,7 +1554,7 @@ function mcd ()
 
 function mcdt()
 {
-	local dt=$(date +%Y%m%d)
+	local dt; dt=$(date +%Y%m%d)
 	mkdir -p ${dt}
 	cd ${dt}
 }
@@ -1556,7 +1572,7 @@ function md()
 
 function mdt()
 {
-	mkdir $(date +%Y%m%d)
+	mkdir "$(date +%Y%m%d)"
 }
 
 function md2html()
@@ -1594,7 +1610,7 @@ function mj()
 
 function dp2ssf()
 {
-	sshfs -C -o reconnect `whoami`@dp2:/home/karlzheng ${HOME}/dp2 "$@"
+	sshfs -C -o reconnect "`whoami`"@dp2:/home/karlzheng ${HOME}/dp2 "$@"
 }
 
 function mypath()
@@ -1620,10 +1636,11 @@ function n()
 		if [ $# -eq 0 ];then
 				open . &
 		else
-			if [ ! -e "$@" ];then
-				touch "$@"
-			fi
-			open $@ &
+			local nf
+			for nf in "$@"; do
+				[ -e "$nf" ] || touch "$nf"
+			done
+			open "$@" &
 		fi
 	else
 		if [ $# -eq 0 ];then
@@ -1634,7 +1651,7 @@ function n()
 		sleep 0.2
 		type xdotool
 		if [ $? == 0 ];then
-			xdotool windowactivate $(xdotool search --class nautilus | tail -n 1)
+			xdotool windowactivate "$(xdotool search --class nautilus | tail -n 1)"
 		fi
 	fi
 	return 0
@@ -1661,7 +1678,7 @@ function nl()
 function nq()
 {
 	read -p "Are you sure quit all nautilus? y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		nautilus -q
 	fi
 }
@@ -1674,13 +1691,14 @@ function ns()
 function nt()
 {
 	if [ -f ${HOME}/tmp/scratch ];then
-		local vars=$(cat ${HOME}/tmp/scratch | tail -n 1 | tr -d "\r" | tr -d "\n")
+		local vars; vars=$(cat ${HOME}/tmp/scratch | tail -n 1 | tr -d "\r" | tr -d "\n")
 		n "${vars}"
 	fi
 }
 
 function of()
 {
+	# shellcheck disable=SC2046
 	open $(fa) "$@"
 }
 
@@ -1721,7 +1739,7 @@ function pf()
 
 function privoxy_proxy()
 {
-	if [ OS=="OSX" ];then
+	if [ "$OS" == "OSX" ];then
 		http_proxy="http://127.0.0.1:8118"
 		export http_proxy
 		https_proxy="http://127.0.0.1:8118"
@@ -1734,7 +1752,7 @@ function pt()
 	local f="${HOME}/tmp/tee.log"
 
 	read -p "Are you sure want to run ${f} y|n ?" c
-	if [ "x${c}" != "xy" -a "x${c}" != "x" ];then
+	if [ "x${c}" != "xy" ] && [ "x${c}" != "x" ];then
 		echo "Cancel run ${f}"
 		return
 	fi
@@ -1817,8 +1835,8 @@ function rm()
 	local IFS=$'\n'
 	[ -d ${HOME}/.trash ] || mkdir ${HOME}/.trash
 	while [ "x$1" != x ];do
-		if [ -f "$1" -o -d "$1" ];then
-			local bn=$(basename "$1")
+		if [ -f "$1" ] || [ -d "$1" ];then
+			local bn; bn=$(basename "$1")
 			[ -e ${HOME}/.trash/${bn}.old ] && /bin/rm -rf ${HOME}/.trash/${bn}.old
 			[ -e "${HOME}/.trash/${bn}" ] && /bin/mv -f ${HOME}/.trash/${bn} ${HOME}/.trash/${bn}.old
 			/bin/mv $1 ~/.trash/
@@ -1851,7 +1869,7 @@ function rplstr()
 	local f="${HOME}/tmp/tee.log"
 
 	read -p "Are you sure want to replace strings designated in file ${f} y|n ?" c
-	if [ "x${c}" != "xy" -a "x${c}" != "x" ];then
+	if [ "x${c}" != "xy" ] && [ "x${c}" != "x" ];then
 		echo "Cancel rplstr"
 		return
 	fi
@@ -1871,7 +1889,7 @@ function rplstr()
 			fi
 		fi
 		echo find . -regex '.*\.\(c\|h\|cpp\|cxx\)' '|' xargs sed -i "" -e "s/${a}/${b}/g"
-		find . -regex '.*\.\(c\|h\|cpp\|cxx\)' | xargs sed -i '' -e "s/${a}/${b}/g"
+		find . -regex '.*\.\(c\|h\|cpp\|cxx\)' -print0 | xargs -0 sed -i '' -e "s/${a}/${b}/g"
 	done < ${f}
 }
 
@@ -1884,9 +1902,9 @@ function rs()
 
 function rswp()
 {
-	read -p "Are you sure want to 'find . -name "*.swp"|xargs -I {} echo {} |xargs rm'" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
-		find . -name "*.swp"|xargs -I {} echo {} |xargs rm
+	read -p "Are you sure want to 'find . -name "*.swp" -print0 |xargs -0 /bin/rm'" c
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
+		find . -name "*.swp" -print0 |xargs -0 /bin/rm
 	fi
 }
 
@@ -1917,8 +1935,8 @@ function sx()
 
 function sai()
 {
-	read -p "sudo apt-get install -y "$@" y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	read -p "sudo apt-get install -y ""$*"" y|n" c
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		sudo apt-get install -y "$@"
 	fi
 }
@@ -1940,7 +1958,7 @@ function sbl()
 function sdu ()
 {
 		#http://lilydjwg.is-programmer.com/posts/18368.html
-		du -sk $@ | sort -n | awk '
+		du -sk "$@" | sort -n | awk '
 		BEGIN {
 				split("K,M,G,T", Units, ",");
 				FS="\t";
@@ -1966,8 +1984,8 @@ function set_github_sock5_proxy()
 
 function set_pi_zero_time()
 {
-	local D=$(date "+%Y%m%d")
-	local T=$(date "+%H:%M:%S")
+	local D; D=$(date "+%Y%m%d")
+	local T; T=$(date "+%H:%M:%S")
 
 	echo ssh p0 -C "sudo timedatectl set-timezone Asia/Chongqing"
 	ssh p0 -C "sudo timedatectl set-timezone Asia/Chongqing"
@@ -2000,7 +2018,7 @@ function sf_implement()
 
 	if [ $# -eq 1 ];then
 		if [ -f $1 ];then
-			echo ${1} | grep '^\s*/' 2>&1 > /dev/null
+			echo ${1} | grep '^\s*/' > /dev/null 2>&1
 			if [ $? == 0 ];then
 				echo "$1" > ${save_file}
 			else
@@ -2038,7 +2056,7 @@ function sfile ()
 		karlzheng_config/mypathfunctions.sh
 		)
 		local DEV_SERVER_MOUNT_DIR=${HOME}/dev
-		for f in ${file_list[@]}; do
+		for f in "${file_list[@]}"; do
 			rsync -avurP "${HOME}/${f}" "$DEV_SERVER_MOUNT_DIR/${f}" || return 1
 			rsync -avurP "$DEV_SERVER_MOUNT_DIR/${f}" "${HOME}/${f}" || return 1
 		done
@@ -2078,16 +2096,16 @@ function sp.old()
 		if [ ! -f ${HOME}/dev/${MYUSERNAME}/cur_pos ];
 		then echo "1" > ${HOME}/dev/${MYUSERNAME}/cur_pos;
 				local  cur_pos=1;
-		else local cur_pos=$(cat ${HOME}/dev/${MYUSERNAME}/cur_pos);
-				local total_count=$(cat ${HOME}/dev/${MYUSERNAME}/total_count);
+		else local cur_pos; cur_pos=$(cat ${HOME}/dev/${MYUSERNAME}/cur_pos);
+				local total_count; total_count=$(cat ${HOME}/dev/${MYUSERNAME}/total_count);
 				((cur_pos ++));
 				if [ $cur_pos -gt $total_count ];
 				then cur_pos=$(expr $cur_pos - $total_count);
 				fi
 				echo $cur_pos > ${HOME}/dev/${MYUSERNAME}/cur_pos;
 		fi
-		local enter_dir=$(sed -n "$cur_pos{p;q;}"  ${HOME}/dev/${MYUSERNAME}/daily_path)
-		builtin cd "$enter_dir"
+		local enter_dir; enter_dir=$(sed -n "$cur_pos{p;q;}"  ${HOME}/dev/${MYUSERNAME}/daily_path)
+		builtin cd "$enter_dir" || return
 		ap
 }
 
@@ -2120,9 +2138,9 @@ function ssr.restart()
 function sudopath()
 {
 	echo "Are you really want exec: "
-	echo "sudo env PATH=${HOME}/bashrc/script/:$PATH $@"
+	echo "sudo env PATH=${HOME}/bashrc/script/:$PATH $*"
 	read -p "y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		sudo env PATH=${HOME}/bashrc/script/:$PATH "$@"
 	fi
 }
@@ -2136,7 +2154,7 @@ function swapFileName()
 
 function sallmybashrc()
 {
-	a=("x1" "fw" "dp");for i in ${a[@]};do echo $i; rcp ~/bashrc/karlzheng_config/mybashrc.sh ${i}:~/bashrc/karlzheng_config/mybashrc.sh;done
+	a=("x1" "fw" "dp");for i in "${a[@]}";do echo $i; rcp ~/bashrc/karlzheng_config/mybashrc.sh ${i}:~/bashrc/karlzheng_config/mybashrc.sh;done
 }
 
 function t()
@@ -2146,12 +2164,12 @@ function t()
 
 function co.tmp.branch.sh()
 {
-	local id=`dsc`
+	local id; id=`dsc`
 	local br=tmp.branch
 
 	read -p "Are you sure to create ${br} for git commit id: ${id} ? y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
-		local cb=$(gb)
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
+		local cb; cb=$(gb)
 		if [ "x${cb}" == "x${br}" ];then
 			git checkout master
 			git branch -D ${br}
@@ -2165,7 +2183,7 @@ function txm.sh()
 	local fn=${HOME}/tmp/m.tar
 
 	read -p "Sure tar xmf ${fn}? y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		tar xmf ${fn}
 	fi
 }
@@ -2179,7 +2197,7 @@ function trm.sh()
 		echo "Sure to list ${fn} and to tar rf ${tn} ?"
 		read -p "y|n" c
 
-		if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+		if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 			if [ -f ${tn} ];then
 				/bin/mv ${tn} ${tn}.old
 			fi
@@ -2191,9 +2209,9 @@ function trm.sh()
 		echo 'Sure to list ${fn} and exec cmd:"' "$@" '" on it ?'
 		read -p "y|n" c
 
-		if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+		if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 			while read ln; do
-				$@ ${ln}
+				"$@" ${ln}
 			done < ${fn}
 		fi
 	fi
@@ -2223,7 +2241,7 @@ function ud()
 
 function unap()
 {
-	if [ -d ${HOME}/dev/${MYUSERNAME} -a -f ${HOME}/dev/${MYUSERNAME}/apwdpath ];then
+	if [ -d ${HOME}/dev/${MYUSERNAME} ] && [ -f ${HOME}/dev/${MYUSERNAME}/apwdpath ];then
 		/bin/rm ${HOME}/dev/${MYUSERNAME}/apwdpath
 	fi
 }
@@ -2235,7 +2253,7 @@ function uzl()
 
 function uz()
 {
-	readEnsureKey "unzip -x $@"
+	readEnsureKey "unzip -x $*"
 	[ $? == 0 ] || return
 	unzip -x "$@"
 }
@@ -2243,7 +2261,7 @@ function uz()
 function v()
 {
 	if [ $# -eq 1 ];then
-		if [ -f "$1" -o -d "$1" ];then
+		if [ -f "$1" ] || [ -d "$1" ];then
 			vi "$1"
 			return
 		fi
@@ -2266,25 +2284,25 @@ function v()
 		local a1=$1
 		local a2=$2
 		local a3=$3
-		local a4=$(echo $4 | sed 's#^(\(.*\))#\1#')
+		local a4; a4=$(echo $4 | sed 's#^(\(.*\))#\1#')
 		if [ ${a2} == "is" ] && [ ${a3} == "hashed" ] && [ -e ${a4} ];then
 			vim ${a4}
 			return
 		fi
 	fi
-	local fn=$(echo "$@" | awk -F: '{print $1}')
-	local ln=$(echo "$@" | awk -F: '{print $2}')
-	if [ -f "$fn" -o -d "$fn" ];then
+	local fn; fn=$(echo "$@" | awk -F: '{print $1}')
+	local ln; ln=$(echo "$@" | awk -F: '{print $2}')
+	if [ -f "$fn" ] || [ -d "$fn" ];then
 		vim -c ":e $fn" -c ":$ln"
 		return;
 	fi
-	if [ $(echo "$fn" | grep "^a/") ];then
+	if echo "$fn" | grep -q "^a/";then
 		fn=$(echo "$fn" | cut -b 3-)
 	fi
-	if [ $(echo "$fn" | grep "^b/") ];then
+	if echo "$fn" | grep -q "^b/";then
 		fn=$(echo "$fn" | cut -b 3-)
 	fi
-	if [ -f "$fn" -o -d "$fn" ];then
+	if [ -f "$fn" ] || [ -d "$fn" ];then
 		vim -c ":e $fn" -c ":$ln"
 		return;
 	else
@@ -2323,9 +2341,9 @@ function vd()
 function vf()
 {
 	: > ${HOME}/dev/${MYUSERNAME}/absfa
-	for f in $(find -iname "$@");do
+	while IFS= read -r f; do
 		echo "$(pwd)/${f}" >> ${HOME}/dev/${MYUSERNAME}/absfa
-	done
+	done < <(find -iname "$@")
 	vi -c EditAbsoluteFilePath
 }
 
@@ -2369,14 +2387,14 @@ function vm()
 	#http://blog.morebits.org/?p=103
 	#vim <(man "$@")
 	#local help_file="${HOME}/dev/$(whoami)/$@.$$.hlp.txt"
-	local help_file="${HOME}/dev/$(whoami)/$1.$$.hlp.txt"
+	local help_file; help_file="${HOME}/dev/$(whoami)/$1.$$.hlp.txt"
 	if [ $# -ge 1 ];then
 		#eval echo \${$#}
 		#echo ${!#}
 		local lastarg=${!#}
 		if [ ${lastarg} == "--help" ];then
 			#shift
-			local allargs="$@"
+			local allargs="$*"
 			echo ${allargs}
 			(${allargs} | fold -s -w 80) > ${help_file}
 		else
@@ -2403,7 +2421,7 @@ function vm.sh()
 
 function vmdis()
 {
-	local tmpfile="~/tmp/tmp_work_file/2.c"
+	local tmpfile="${HOME}/tmp/tmp_work_file/2.c"
 
 	if [ -f $tmpfile ];then
 		mv $tmpfile $tmpfile.old -f
@@ -2414,11 +2432,11 @@ function vmdis()
 		if [ $# -eq 2 ];then
 			local stopaddress=$2
 		else
-			local stopaddress=$(printf "0x%x" $(($startaddress+0x200)))
+			local stopaddress; stopaddress=$(printf "0x%x" $(($startaddress+0x200)))
 		fi
 		echo "arm-none-eabi-objdump -S vmlinux --start-address=$startaddress --stop-address=$stopaddress | tee $tmpfile"
 		echo "the destinated disassemble file is:$tmpfile"
-		history -s "vmdis $@"
+		history -s "vmdis $*"
 		history -s "$tmpfile"
 		arm-none-eabi-objdump -S vmlinux --start-address=$startaddress --stop-address=$stopaddress | tee $tmpfile
 		#vi $tmpfile
@@ -2447,7 +2465,7 @@ function vt()
 	local tf=${HOME}/tmp/.tee.log.swp
 	if [ -e ${tf} ];then
 		read -p "exist ${tf}, do you want to delete it? y|n " c
-		if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+		if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 			rm ${tf}
 		fi
 	fi
@@ -2458,13 +2476,13 @@ function vt()
 
 function vv()
 {
-	local fn=/tmp/$(basename $0).tmp
+	local fn; fn=/tmp/$(basename $0).tmp
 	: > ${fn}
-	local lines
 	for l in $(echo "$@");do
 		echo "$l" >> ${fn}
 	done
-	if [ $(cat ${fn} | wc -l) == 1 ];then
+	if [ "$(wc -l < "${fn}" | tr -d ' ')" == 1 ];then
+		# shellcheck disable=SC2046
 		v $(cat ${fn})
 	else
 		v ${fn}
@@ -2488,7 +2506,7 @@ function ncup()
 
 function ve()
 {
-	if [ -f ${HOME}/shm/$(whoami)/edit.vim ];then
+	if [ -f ${HOME}/shm/"$(whoami)"/edit.vim ];then
 		vim -c SS
 	fi
 }
@@ -2503,10 +2521,10 @@ function vs()
 
 function wblog()
 {
-	local fn="$(date +%Y-%m-%d)-$@.md"
+	local fn; fn="$(date +%Y-%m-%d)-$*.md"
 	echo open -a /Applications/Typora.app/Contents/MacOS/Typora ${fn}
-	local title=$(echo $@ |sed 's/-/ /g')
-	touch "$(date +%Y-%m-%d)-$@.md"
+	local title; title=$(echo "$@" |sed 's/-/ /g')
+	touch "$(date +%Y-%m-%d)-$*.md"
 	cat << EEOOFF > ${fn}
 ---
 layout: post
@@ -2544,7 +2562,7 @@ function wi()
 
 function wl()
 {
-	wc -l $@
+	wc -l "$@"
 	return
 	mkdir -p ~/tmp/log/
 	local f=""
@@ -2578,7 +2596,7 @@ function www()
 {
 	#https://opensource.com/article/18/9/handy-bash-aliases
 	ifconfig -a|grep inet|grep -v 127.0.0.1|grep -v inet6|awk '{print $2}'|tr -d "addr:"
-	python -m SimpleHTTPServer $@
+	python -m SimpleHTTPServer "$@"
 }
 
 #alias mcd='pu; ${MYUSERNAME}path=$(tail -n 1 ${HOME}/dev/${MYUSERNAME}path); cd $${MYUSERNAME}path'
@@ -2586,18 +2604,18 @@ function archfunc.sh()
 {
 	local af="${HOME}/dev/${MYUSERNAME}/arch"
 	if [ -f ${af} ];then
-		export ARCH=$(cat ${af})
+		export ARCH; ARCH=$(cat ${af})
 	else
 		local af="${HOME}/person_tools/arch"
 		if [ -f ${af} ];then
-			export ARCH=$(cat ${af})
+			export ARCH; ARCH=$(cat ${af})
 		fi
 	fi
 }
 
 function my_bash_login_auto_exec_func()
 {
-	export DT=$(date +%Y%m%d)
+	export DT; DT=$(date +%Y%m%d)
 	#archfunc.sh
 	if [ -d ~/Desktop ];then
 		export d=~/Desktop/
@@ -2615,12 +2633,12 @@ function my_bash_login_auto_exec_func()
 		export LC_ALL="zh_CN.UTF-8"
 		#export LC_ALL=C
 	fi
-	local fn=/tmp/`whoami`.today
-	[ -f ${fn} ] || echo `date +%Y%m%d` > ${fn}
+	local fn; fn=/tmp/`whoami`.today
+	[ -f ${fn} ] || echo "`date +%Y%m%d`" > ${fn}
 	if [ "$(cat ${fn})" == "$(date +%Y%m%d)" ];then
 		export isTodayFirstLogin=0
 	else
-		echo `date +%Y%m%d` > ${fn}
+		echo "`date +%Y%m%d`" > ${fn}
 		export isTodayFirstLogin=1
 	fi
 	if [ "${isTodayFirstLogin}" == 1 ];then
@@ -2669,7 +2687,7 @@ function my_bash_login_auto_exec_func()
 	#~/bk/sw/adt/sdk/tools
 	~/software/linaro-arm-linux-gnueabi-4.6.3/bin
 	~/software/rbox_Linux_Upgrade_Tool_v1.16
-	${JAVA_HOME}/bin
+	"${JAVA_HOME}/bin"
 	/Users/karlzheng/Library/Android/sdk/platform-tools
 	/Users/karlzheng/Library/xPacks/@xpack-dev-tools/qemu-arm/2.8.0-12.1/.content/bin/
 	/usr/local/Cellar/qemu/5.1.0/bin/
@@ -2678,17 +2696,17 @@ function my_bash_login_auto_exec_func()
 	#/usr/local/opt/python/libexec/bin
 	);
 	local mypath=""
-	for p in ${path_list[@]};do
+	for p in "${path_list[@]}";do
 		if [ -d ${p} ];then
 			mypath=$mypath:"$p"
 		fi
 	done
 	export PATH="$mypath":$PATH
 	local path_list=(
-	${HOME}/bashrc/pythonlib
+	"${HOME}/bashrc/pythonlib"
 	);
 	local mypath=""
-	for p in ${path_list[@]};do
+	for p in "${path_list[@]}";do
 		if [ -d ${p} ];then
 			mypath=$mypath:"$p"
 		fi
@@ -2714,10 +2732,10 @@ function my_bash_login_auto_exec_func()
 		export USE_CACHE=1
 		if [ -d $HOME/ramdisk/ccache ];then
 			mkdir -p $HOME/ramdisk/ccache
-			CCACHE_DIR=$HOME/ramdisk/ccache
+			export CCACHE_DIR=$HOME/ramdisk/ccache
 		fi
 		mkdir -p ${HOME}/ccache
-		CCACHE_DIR=${HOME}/ccache
+		export CCACHE_DIR=${HOME}/ccache
 		#ccache -M 50G
 	fi
 	if [ -f .git/config ];then
@@ -2749,21 +2767,27 @@ function my_bash_login_auto_exec_func()
 
 # TODO: all common vars move to mycommon.sh
 if [ -f ~/bashrc/karlzheng_config/mycommon.sh ];then
+   # shellcheck source=/dev/null
    source ~/bashrc/karlzheng_config/mycommon.sh
 fi
 if [ -f ~/bashrc/karlzheng_config/adb.bash_complete.sh ];then
+		# shellcheck source=/dev/null
 		source	~/bashrc/karlzheng_config/adb.bash_complete.sh
 fi
 if [ -f ~/bashrc/karlzheng_config/mypathfunctions.sh ];then
+		# shellcheck source=/dev/null
 		source ~/bashrc/karlzheng_config/mypathfunctions.sh
 fi
 if [ -e ~/person_tools/func.sh ];then
+	# shellcheck source=/dev/null
 	source ~/person_tools/func.sh
 fi
 if [ -f ~/bashrc/karlzheng_config/mycomplete.sh ];then
+		# shellcheck source=/dev/null
 		source ~/bashrc/karlzheng_config/mycomplete.sh
 fi
 if [ -f ~/bashrc/bashcomplete/git-completion.bash ];then
+		# shellcheck source=/dev/null
 		source ~/bashrc/bashcomplete/git-completion.bash
 fi
 
@@ -2779,10 +2803,10 @@ fi
 if [ ${OS} == "OSX" ];then
 	if [ "x$(sysctl -n sysctl.proc_translated)" == "x1" ]; then
 		if [ -e /usr/local/Homebrew/bin/brew ];then
-			eval $(/usr/local/Homebrew/bin/brew shellenv)
+			eval "$(/usr/local/Homebrew/bin/brew shellenv)"
 		fi
 	else
-		eval $(/opt/homebrew/bin/brew shellenv)
+		eval "$(/opt/homebrew/bin/brew shellenv)"
 	fi
 fi
 export HOMEBREW_NO_AUTO_UPDATE=1
@@ -2801,5 +2825,6 @@ export NDK_BIN=${NDK}/toolchains/llvm/prebuilt/darwin-x86_64/bin/
 #esac
 
 if [ -f ~/person_tools/bash.personal.rc ];then
+	# shellcheck source=/dev/null
 	source ~/person_tools/bash.personal.rc
 fi

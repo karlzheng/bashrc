@@ -7,22 +7,22 @@ function rootfiles_process()
 		projectname=$1
 	fi
 	local tmp_dir="/tmp/tmp_dir"
-	local cur_dir=$(pwd)
+	local cur_dir; cur_dir=$(pwd)
 
 	#1. get cur branch;
-	local cbr=$(git branch 2>/dev/null | grep '^*' | colrm 1 2)
+	local cbr; cbr=$(git branch 2>/dev/null | grep '^\*' | colrm 1 2)
 
 	#2. mkdir rootfiles
 	#list root files and move to rootfiles dir;
 	mkdir -p rootfiles
-	local rfs=$(find . -maxdepth 1 -type f)
+	local rfs; rfs=$(find . -maxdepth 1 -type f)
 	for f in ${rfs}; do
 		f=$(echo ${f##*/})
 		/bin/cp ${f} rootfiles
 	done
 
 	#3. cd rootfiles, init git dir and push;
-	cd rootfiles
+	cd rootfiles || return
 	git init .
 	git add -A -f
 	git commit -m "add ${cbr} branch"
@@ -32,17 +32,17 @@ function rootfiles_process()
 
 	#4. get dirs => git subtree and push
 	local d
-	local dirs=$(ls -G -a -d */ |grep -v git)
-	for d in ${dirs}; do
+	for d in */; do
+		case "$d" in *git*) continue ;; esac
 		d=${d%%/}
 		git subtree split -P $d -b ${d}_${cbr};
 
 		mkdir -p ${tmp_dir};
-		cd ${tmp_dir};
+		cd ${tmp_dir} || return;
 		git init .
 		git pull ${cur_dir} ${d}_${cbr};
 		git push --set-upstream https://git.anker-in.com/hp/${projectname}m/$d.git master:${cbr}
-		cd ${cur_dir}
+		cd ${cur_dir} || return
 		/bin/rm -rf ${tmp_dir}
 		git branch -D ${d}_${cbr};
 	done
@@ -79,13 +79,13 @@ EOF
 	mkdir -p ${tmp_dir};
 	/bin/mv default.xml ${tmp_dir};
 	echo cd ${tmp_dir};
-	cd ${tmp_dir};
+	cd ${tmp_dir} || return;
 	git init .
 	git add -A -f
 	git commit -m "add ${cbr} branch"
 	git push --set-upstream https://git.anker-in.com/hp/${projectname}m/manifests.git master:${cbr}
 	echo cd ${cur_dir}
-	cd ${cur_dir}
+	cd ${cur_dir} || return
 	/bin/rm -rf ${tmp_dir}
 }
 

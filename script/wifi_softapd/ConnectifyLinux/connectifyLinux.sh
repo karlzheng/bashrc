@@ -12,7 +12,7 @@ then
         TO_IF="wlan0"
 fi
 
-if [ $(whoami) != "root" ];
+if [ "$(whoami)" != "root" ];
 then
 	echo "You need to be a root user in order to execute this command.";
 	echo "Command Usage : sudo connectify <from interface> <to interface>";

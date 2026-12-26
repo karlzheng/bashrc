@@ -9,10 +9,10 @@
 
 #vi conf/svnserve.conf
 # add in [general] :
-anon-access = none
-auth-access = write
-password-db = passwd
-authz-db = authz
+# # # anon-access = none
+# # # auth-access = write
+# # # password-db = passwd
+# # # authz-db = authz
 
 #3. make it boot with system
 

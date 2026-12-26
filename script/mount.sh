@@ -34,8 +34,8 @@ function mountAllImage()
 			sudo losetup $mount_dev $img
 			echo "cryptsetup loop point for:$img, in:$mount_dev"
 			if [ -f ${HOME}/person_tools/cryptsetup.txt ];then
-				let local phase=$(cat ${HOME}/person_tools/cryptsetup.txt | \
-					tr -d "\r"|tr -d "\n")
+				local phase
+				phase=$(tr -d "\r\n" < "${HOME}/person_tools/cryptsetup.txt")
 				echo "$phase" | sudo cryptsetup create $imgdir $mount_dev
 			else
 				sudo cryptsetup create $imgdir $mount_dev
@@ -51,8 +51,6 @@ function mountAllImage()
 			if [ ! -d $imgdir ];then
 				mkdir $imgdir
 			fi
-			local gid=$(id -g $(whoami))
-			local uid=$(id -u $(whoami))
 			#echo "sudo mount -o uid=${uid},gid=${gid} /dev/mapper/$imgdir $imgdir"
 			#sudo mount -o uid=${uid},gid=${gid} /dev/mapper/$imgdir $imgdir
 			echo "sudo mount /dev/mapper/$imgdir $imgdir"

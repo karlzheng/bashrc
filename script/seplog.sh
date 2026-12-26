@@ -3,7 +3,7 @@
 function seplog()
 {
 	#local fn=$(lf)
-	local fn=$(find . -maxdepth 1 -regex '.*\.\(log\|txt\|c\)' | xargs /bin/ls -lt | head -n 1 | awk '{print $NF}')
+	local fn; fn=$(find . -maxdepth 1 -regex '.*\.\(log\|txt\|c\)' -print0 | xargs -0 /bin/ls -lt | head -n 1 | awk '{print $NF}')
 
 	if [ "x${fn}" == "x" ];then
 		echo "Not Found *.log | *.txt"
@@ -15,7 +15,7 @@ function seplog()
 		return;
 	fi
 
-	local log_dir=$(echo ${fn%\.*})
+	local log_dir; log_dir=$(echo ${fn%\.*})
 	local filter_file="${log_dir}/${fn}.filter.txt"
 
 	if [ -d "${log_dir}" ];then
@@ -31,7 +31,6 @@ function seplog()
 		if [ $? == 0 ];then
 			continue;
 		fi
-		local kfn=$(echo "${l}" | sed s/[[:space:]]//g)
 		echo grep "${l}" "${fn}"
 		grep -q -aHn "${l}" "${fn}"
 		if [ $? == 0 ];then

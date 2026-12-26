@@ -3,6 +3,7 @@
 GIT_STATUS_LOG_FILE=gitstatus.log
 GIT_DIFF_FILES=difffiles.log
 
+# shellcheck disable=SC2034
 if [ $# -ge 1 ];then
 	tmp_file_name="$1"
 else

@@ -11,11 +11,10 @@ echo "change file to app_process in .gdbinit when debug application"
 exit
 fi
 
-ADB=adb
 BASE=$(pwd)
 
 if [ -z "$TARGET_PRODUCT" ]; then
-	PRODUCT=$(basename $(dirname `ls -d ${BASE}/out/target/product/*/system`))
+	PRODUCT=$(basename "$(dirname "$(ls -d "${BASE}"/out/target/product/*/system)")")
 else
 	PRODUCT=`echo $TARGET_PRODUCT | sed -e "s/_/ /g" | awk '{print $2}'`
 fi

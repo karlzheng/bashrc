@@ -3,11 +3,11 @@
 function rm_tag_file()
 {
 	read -p "rm files: $* y|n" c
-	if [ "x${c}" == "xy" -o "x${c}" == "xY" -o "x${c}" == "x" ];then
+	if [ "x${c}" == "xy" ] || [ "x${c}" == "xY" ] || [ "x${c}" == "x" ];then
 		local IFS=$'\n'
-		echo "/bin/rm -rf $@"
+		echo "/bin/rm -rf $*"
 		while [ "x$1" != x ];do
-			if [ -f "$1" -o -d "$1" ];then
+			if [ -f "$1" ] || [ -d "$1" ];then
 				local d=${1%/}
 				/bin/mv $d $d.dir.tmp
 				/bin/rm -rf $d.dir.tmp &
@@ -15,7 +15,7 @@ function rm_tag_file()
 			shift
 		done
 	else
-		echo "Removing $@ cancled !!"
+		echo "Removing $* cancled !!"
 	fi
 }
 

@@ -9,17 +9,17 @@ function runBuild()
 	else
 		local prePath="/1t/home/share/arndale_img/dailyBuild_Android4.4"
 	fi
-	local oldBranch=$(git branch | grep '^*' |awk '{print $2}')
+	local oldBranch; oldBranch=$(git branch | grep '^\*' |awk '{print $2}')
 	if [ "x${oldBranch}" != "xmaster" ];then
 		git checkout master
 		git branch -D ${oldBranch}
 	fi
-	local logList=$(git log |grep "^commit"|awk '{print $2}')
-	for ll in ${logList[@]};do
+	local logList; logList=$(git log |grep "^commit"|awk '{print $2}')
+	for ll in "${logList[@]}";do
 		if [ -d out ];then
 			/bin/rm out -rf
 		fi
-		if [ ! -f ${prePath}/${ll}/system.img -o ! -f ${prePath}/${ll}/ramdisk-uboot.img ];then
+		if [ ! -f ${prePath}/${ll}/system.img ] || [ ! -f ${prePath}/${ll}/ramdisk-uboot.img ];then
 			git checkout ${ll} -b ${ll}
 			git reset --hard
 			git clean -df

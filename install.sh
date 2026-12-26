@@ -12,8 +12,8 @@ function cp_shell_script()
     my_ssh_bashrc.sh
     install.sh
     )
-    for i in ${filelist[@]}; do
-	if [ ! -f "$CONF_DIR/$i" -a -f "./$i" ];then
+    for i in "${filelist[@]}"; do
+	if [ ! -f "$CONF_DIR/$i" ] && [ -f "./$i" ];then
 	    echo cp "./$i" "$CONF_DIR/"
 	    cp "./$i" "$CONF_DIR"
 	else
@@ -40,11 +40,11 @@ function add_dot_bashrc_call()
 
 function add_vim_config()
 {
-    if [ ! -f ${HOME}/.vimrc -a -f .vimrc ];then
+    if [ ! -f ${HOME}/.vimrc ] && [ -f .vimrc ];then
 	cp .vimrc ${HOME}/.vimrc
     fi
 
-    if [ ! -d ${HOME}/.vim -a -d .vim ];then
+    if [ ! -d ${HOME}/.vim ] && [ -d .vim ];then
 	cp .vim ${HOME}/.vim -a
     fi
 }
