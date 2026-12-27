@@ -57,10 +57,12 @@ function ...()
 
 function ac()
 {
-	if [ -f ${HOME}/dev/${MYUSERNAME}/apwdpath ];then
-		local tmpDir; tmpDir="$(cat ${HOME}/dev/${MYUSERNAME}/apwdpath)"
-		if [ -d "${tmpDir/\~/${HOME}}" ];then
-			builtin cd "${tmpDir/\~/${HOME}}" && unset "tmpDir"
+	local f="${HOME}/dev/${MYUSERNAME}/apwdpath"
+	if [ -f "$f" ];then
+		local tmpDir; tmpDir="$(<"$f")"
+		local dir="${tmpDir/\~/${HOME}}"
+		if [ -d "$dir" ];then
+			builtin cd "$dir"
 		else
 			echo "Not exist dir: ${tmpDir}"
 		fi
@@ -77,9 +79,10 @@ function ap()
 			echo $LD_LIBRARY_PATH
 		fi
 	else
-		pwd | sed -e "s#^${HOME}#~#"
-		[ -d ${HOME}/dev/${MYUSERNAME} ] || mkdir -p ${HOME}/dev/${MYUSERNAME}
-		pwd | sed -e "s#^${HOME}#~#" > ${HOME}/dev/${MYUSERNAME}/apwdpath;
+		local p="${PWD/#$HOME/~}"
+		print -r -- "$p"
+		[ -d "${HOME}/dev/${MYUSERNAME}" ] || mkdir -p "${HOME}/dev/${MYUSERNAME}"
+		print -r -- "$p" > "${HOME}/dev/${MYUSERNAME}/apwdpath"
 	fi
 }
 
@@ -268,88 +271,99 @@ function cv()
 }
 
 #http://tldp.org/LDP/abs/html/internal.html
-function bash_get_keycode()
+function _read_keycode()
 {
-	local a;
-	IFS='' read -s -r -k 1 a
+	REPLY=""
+	local a
+	IFS='' read -s -r -k 1 -u 0 a
 	[[ "$a" == $'\r' || "$a" == $'\n' ]] && a=""
-    if [ "$a" == $'\x1b' ];then
-        read -s -k 1 a
-        if [ "$a" == $'\x5b' ];then
-            read -s -k 1 a
+    if [ "$a" = $'\x1b' ];then
+        read -s -k 1 -u 0 -t 0.05 a || { REPLY="esc"; return; }
+        if [ "$a" = $'\x5b' ];then
+            read -s -k 1 -u 0 -t 0.05 a || return
             case "$a" in
-                A)  echo "up";;
-                B)  echo "down";;
-                C)  echo "right";;
-                D)  echo "left";;
+                A)  REPLY="up";;
+                B)  REPLY="down";;
+                C)  REPLY="right";;
+                D)  REPLY="left";;
             esac
         fi
     else
-        if [ "x$a" == "xq" ] || [ "x$a" == "xQ" ];then
-            echo "q"
-        else
-			if [ "x$a" == "x" ];then
-                echo "enter"
-			else
-				if [ "x$a" == "x " ];then
-					echo "space"
-				fi
-            fi
+        if [ "$a" = "q" ] || [ "$a" = "Q" ];then
+            REPLY="q"
+		elif [ -z "$a" ];then
+            REPLY="enter"
+		elif [ "$a" = " " ];then
+            REPLY="space"
         fi
     fi
 }
 
+function bash_get_keycode()
+{
+	_read_keycode
+	print -r -- "$REPLY"
+}
+
 function cd_dir_in_file()
 {
+	setopt localoptions KSH_ARRAYS
 	if [ $# -eq 0 ];then
 		local enter_dir_file=${HOME}/dev/${MYUSERNAME}/cd_enter_dirs
 	else
 		local enter_dir_file="$1"
 	fi
-	local cnt; cnt=$(wc -l ${enter_dir_file} | awk '{print $1}')
+	if [ ! -f "$enter_dir_file" ];then
+		return 0
+	fi
+	local cur_pos=0;
+	local -a the_dirs=()
+	while IFS= read -r file || [ -n "$file" ]; do
+		the_dirs[$cur_pos]="$file"
+		((cur_pos++))
+	done < "$enter_dir_file"
+	local cnt=${#the_dirs[@]}
+	if [ $cnt -eq 0 ];then
+		return 0
+	fi
 	if [ $cnt -eq 1 ];then
-		local enter_dir; enter_dir=$(cat "$enter_dir_file")
-		builtin cd "${enter_dir/\~/${HOME}}" || return
+		builtin cd "${the_dirs[0]/\~/${HOME}}" || return
 		return ;
 	fi
 	#trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGINT SIGHUP SIGTERM
 	trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGHUP SIGTERM
-	local  cur_pos=0;
-	local -a the_dirs=()
-	while IFS= read -r file; do
-		the_dirs[$cur_pos]="$file"
-		((cur_pos++))
-	done < "$enter_dir_file"
 
 	cur_pos=0;
 	while true;do
 		local enter_dir="${the_dirs[cur_pos]}"
 		printf '%-100s\r' "Enter: ${enter_dir} ?"
 
-		local key; key=$(bash_get_keycode | tr -d '\r' | tr -d '\n');
+		local key
+		_read_keycode
+		key="$REPLY"
 
 		case "$key" in
 			"up" | "-up")
 				((cur_pos --));
 				if [ $cur_pos -lt 0 ];then
-					let cur_pos=$cur_pos+$cnt
+					((cur_pos += cnt))
 				fi
 				;;
 			"down"| "-down" | "space")
 				((cur_pos ++));
 				if [ $cur_pos -ge $cnt ];then
-					let cur_pos=0
+					cur_pos=0
 				fi
 				;;
 			"enter" | "ENTER")
-				if [ -d "$(eval echo ${enter_dir/\~/${HOME}})" ];then
-					builtin cd "${enter_dir/\~/${HOME}}" || return
+				if [ -d "${enter_dir/\~/${HOME}}" ];then
+					builtin cd "${enter_dir/\~/${HOME}}" || { trap - SIGHUP SIGTERM; return; }
 					break;
 				else
 					printf "No dir:%-120s\n" "${enter_dir}"
 				fi
 				;;
-			"q"|"Q")
+			"q"|"Q"|"esc")
 				printf "%-100s\r" " "
 				break;
 				;;
@@ -381,71 +395,67 @@ function c()
 
 function cd()
 {
-	local d
-	if [ $# -eq 0 ];then
+	setopt localoptions KSH_ARRAYS
+	if [ $# -eq 0 ] || [ -d "$1" ] || [ "$1" = '-' ];then
 		builtin cd "$@"
-	else
-		if [ -d "$1" ] || [ "$1" == '-' ];then
-			builtin cd "$@"
-		else
-			if [ $# -eq 1 ];then
-				local no_host_dir; no_host_dir=$(echo $1 | \
-					sed -e 's#\w*@.*:\(.*\)#\1#')
-				if [ -d "${no_host_dir/\~/${HOME}}" ];then
-					builtin cd "${no_host_dir/\~/${HOME}}"
-				else
-					local OLD_IFS=${IFS}
-					IFS=$'\n'
-					local bn; bn=$(dirname $1)
-					if [ -d "${bn}" ] && [ "x${bn}" != 'x.' ];then
-						builtin cd ${bn}
-					else
-						local enter_dir_file=${HOME}/dev/${MYUSERNAME}/cd_enter_dirs
-						mkdir -p ${HOME}/dev/"${MYUSERNAME}"
-						: > $enter_dir_file
-						for d in $(/bin/ls -la | grep -E "^d|^l" | \
-							awk '{print $NF}' | grep -i "$1" );
-						do
-							if [ -d "${d}" ];then
-								echo "${d}" >> $enter_dir_file
-							fi
-						done
-						if [ -f "$1" ];then
-							echo "$(dirname $1)" >> $enter_dir_file
-						fi
-						local cnt; cnt=$(cat "$enter_dir_file" | wc -l)
-						if [ $cnt -gt 0 ];then
-							cat -n "$enter_dir_file"
-							cd_dir_in_file
-						fi
-					fi
-					IFS=${OLD_IFS}
-				fi
-			else
-				if [ $# -eq 3 ];then
-					if [ $2 == "is" ];then
-						echo "cd $3"
-						cd "$3"
-					fi
-				else
-					if [ $# -eq 4 ];then
-						if [ $2 == "is" ] && [ $3 == "hashed" ];then
-							local td; td=$(echo ${a#(*})
-							local td; td=$(echo ${td%*)})
-							echo "cd ${td}"
-							if [ -d "${td}" ];then
-								builtin cd "${td}"
-							else
-								builtin cd "$(dirname "${td}")"
-							fi
-						fi
-					else
-						builtin cd "$@"
-					fi
-				fi
-			fi
+		return
 	fi
-fi
+	if [ $# -eq 1 ];then
+		local no_host_dir="$1"
+		if [[ "$no_host_dir" == *@*:* ]];then
+			no_host_dir="${no_host_dir##*@*:}"
+		fi
+		if [ -d "${no_host_dir/\~/${HOME}}" ];then
+			builtin cd "${no_host_dir/\~/${HOME}}"
+			return
+		fi
+		local bn="."
+		case "$1" in
+			*/*)
+				bn="${1%/*}"
+				[ -z "$bn" ] && bn="/"
+				;;
+		esac
+		if [ -d "$bn" ] && [ "$bn" != '.' ];then
+			builtin cd "$bn"
+			return
+		fi
+		local enter_dir_file="${HOME}/dev/${MYUSERNAME}/cd_enter_dirs"
+		mkdir -p "${HOME}/dev/${MYUSERNAME}"
+		local -a matches=()
+		local d
+		for d in *(DN); do
+			if [ -d "$d" ] && [[ "${d:l}" == *"${1:l}"* ]];then
+				matches+=("$d")
+			fi
+		done
+		if [ -f "$1" ] && [ -d "$bn" ];then
+			matches+=("$bn")
+		fi
+		if [ ${#matches[@]} -gt 0 ];then
+			printf '%s\n' "${matches[@]}" > "$enter_dir_file"
+			/bin/cat -n "$enter_dir_file"
+			cd_dir_in_file
+		fi
+		return
+	fi
+	if [ $# -eq 3 ] && [ "$2" = "is" ];then
+		echo "cd $3"
+		cd "$3"
+		return
+	fi
+	if [ $# -eq 4 ] && [ "$2" = "is" ] && [ "$3" = "hashed" ];then
+		local td="${1#(}"
+		td="${td%)}"
+		echo "cd ${td}"
+		if [ -d "${td}" ];then
+			builtin cd "${td}"
+		else
+			builtin cd "${td%/*}"
+		fi
+		return
+	fi
+	builtin cd "$@"
 }
 
 function cdt()

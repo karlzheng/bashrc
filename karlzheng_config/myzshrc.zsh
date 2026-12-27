@@ -75,10 +75,14 @@ fi
 # Override /etc/zshrc_Apple_Terminal's update_terminal_cwd, whose $PWD[i]
 # breaks under KSH_ARRAYS.
 update_terminal_cwd() {
+	if [[ "$PWD" != *[^/._~A-Za-z0-9-]* ]]; then
+		printf '\e]7;file://%s%s\a' "$HOST" "$PWD"
+		return
+	fi
 	local url_path='' ch hexch
 	local LC_CTYPE=C LC_COLLATE=C LC_ALL= LANG=
 	for ch in ${(s::)PWD}; do
-		if [[ "$ch" =~ [/._~A-Za-z0-9-] ]]; then
+		if [[ "$ch" == [/._~A-Za-z0-9-] ]]; then
 			url_path+="$ch"
 		else
 			printf -v hexch "%%%02X" "'$ch"
@@ -682,16 +686,14 @@ function f()
 
 function fa()
 {
-	if [ -f ${HOME}/dev/"$(whoami)"/absfa ];
-		then cat ${HOME}/dev/"$(whoami)"/absfa
-	fi
+	local f="${HOME}/dev/${MYUSERNAME:-$USER}/absfa"
+	[ -s "$f" ] && printf '%s\n' "$(<"$f")"
 }
 
 function fb()
 {
-	if [ -f ${HOME}/dev/"$(whoami)"/absfb ];
-		then cat ${HOME}/dev/"$(whoami)"/absfb
-	fi
+	local f="${HOME}/dev/${MYUSERNAME:-$USER}/absfb"
+	[ -s "$f" ] && printf '%s\n' "$(<"$f")"
 }
 
 function fcheckpatch()
@@ -1578,7 +1580,9 @@ function mj()
 
 function my_bash_login_auto_exec_func()
 {
-	export DT; DT=$(date +%Y%m%d)
+	zmodload zsh/datetime
+	local today; strftime -s today '%Y%m%d' $EPOCHSECONDS
+	export DT="$today"
 	if [ -d ~/Desktop ];then
 		export d=~/Desktop/
 	else
@@ -1589,17 +1593,18 @@ function my_bash_login_auto_exec_func()
 	else
 		export dl=~/下载/
 	fi
-	if [ "x$(locale | grep zh_CN)" != "x" ];then
+	case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in
+	*zh_CN*)
 		export LANG="zh_CN.UTF-8"
 		export LANGUAGE="zh_CN.UTF-8"
 		export LC_ALL="zh_CN.UTF-8"
-	fi
-	local fn; fn=/tmp/`whoami`.today
-	[ -f ${fn} ] || echo "`date +%Y%m%d`" > ${fn}
-	if [ "$(cat ${fn})" == "$(date +%Y%m%d)" ];then
+		;;
+	esac
+	local fn; fn=/tmp/${MYUSERNAME:-$USER}.today
+	if [ -f "$fn" ] && [ "$(<"$fn")" = "$today" ];then
 		export isTodayFirstLogin=0
 	else
-		echo "`date +%Y%m%d`" > ${fn}
+		print -r -- "$today" > "$fn"
 		export isTodayFirstLogin=1
 	fi
 	if [ "${isTodayFirstLogin}" == 1 ];then
@@ -1642,7 +1647,7 @@ function my_bash_login_auto_exec_func()
 	~/software/apache-maven/bin
 	~/software/linaro-arm-linux-gnueabi-4.6.3/bin
 	~/software/rbox_Linux_Upgrade_Tool_v1.16
-	"${JAVA_HOME}/bin"
+	"${JAVA_HOME:+${JAVA_HOME}/bin}"
 	/Users/karlzheng/Library/Android/sdk/platform-tools
 	/Users/karlzheng/Library/xPacks/@xpack-dev-tools/qemu-arm/2.8.0-12.1/.content/bin/
 	/usr/local/Cellar/qemu/5.1.0/bin/
@@ -1650,12 +1655,16 @@ function my_bash_login_auto_exec_func()
 	/opt/homebrew/bin/
 	);
 	local mypath=""
+	local p
 	for p in "${path_list[@]}";do
-		if [ -d ${p} ];then
-			mypath=$mypath:"$p"
+		if [ -n "$p" ] && [ -d "$p" ];then
+			case ":$PATH:" in
+			*":$p:"*) ;;
+			*) mypath="$mypath:$p" ;;
+			esac
 		fi
 	done
-	export PATH="$mypath":$PATH
+	[ -n "$mypath" ] && export PATH="${mypath#:}:$PATH"
 	append_daily_path
 	unset -f append_daily_path
 
@@ -2011,14 +2020,17 @@ function sallmybashrc()
 
 function sbl()
 {
-	if [ -e ~/tmp/bash_history ];then
-		/bin/cp ~/tmp/bash_history ~/tmp/bash_history.bak
+	local hf=~/tmp/bash_history
+	if [ -e "$hf" ];then
+		/bin/cp "$hf" "${hf}.bak"
 	fi
-	__zsh_history |sed -n -e 's#^\s[0-9]\+  ##p' >> ~/tmp/bash_history
-	cat ~/.bash_history >> ~/tmp/bash_history
-	sort ~/tmp/bash_history > /tmp/bash_history
-	cat /tmp/bash_history | awk '!a[$0]++' > ~/tmp/bash_history
-	/bin/rm /tmp/bash_history
+	local tmp
+	tmp=$(mktemp "${hf}.tmp.XXXXXX") || return 1
+	{
+		[ -f "$hf" ] && /bin/cat "$hf"
+		[ -f ~/.bash_history ] && /bin/cat ~/.bash_history
+		__zsh_history | awk '/^ +[0-9]+  / {sub(/^ +[0-9]+  /, ""); print}'
+	} | LC_ALL=C sort -u > "$tmp" && mv -f "$tmp" "$hf" || rm -f "$tmp"
 }
 
 function sdu ()
@@ -2635,7 +2647,16 @@ if [ -f ~/shellrc/karlzheng_config/mycomplete.zsh ];then
 		source ~/shellrc/karlzheng_config/mycomplete.zsh
 fi
 if [[ -o interactive ]];then
-	history_dedupe >/dev/null 2>&1
+	() {
+		zmodload zsh/datetime
+		local today stamp
+		strftime -s today '%Y%m%d' $EPOCHSECONDS
+		stamp="/tmp/${MYUSERNAME:-$USER}.history_dedupe_day"
+		if [ ! -f "$stamp" ] || [ "$(<"$stamp")" != "$today" ];then
+			history_dedupe >/dev/null 2>&1
+			printf '%s\n' "$today" > "$stamp"
+		fi
+	}
 fi
 my_bash_login_auto_exec_func
 if [ -d ~/person_tools/ ];then
