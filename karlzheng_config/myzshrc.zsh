@@ -39,10 +39,27 @@ if [[ $- == *i* ]]; then
 	bindkey $'\ep' 'history-search-backward'
 	bindkey $'\ew' 'backward-kill-word'
 	bindkey $'\e/' 'menu-complete'
+	autoload -Uz edit-command-line
+	zle -N edit-command-line
+	bindkey $'\C-x\C-e' edit-command-line
+	bindkey $'\C-u' 'backward-kill-line'
+	bindkey $'\C-q' 'quoted-insert'
+	bindkey $'\e#' 'pound-insert'
+	bindkey $'\e[F' 'end-of-line'
+	bindkey $'\e[H' 'beginning-of-line'
+	bindkey $'\eOF' 'end-of-line'
+	bindkey $'\eOH' 'beginning-of-line'
+	bindkey $'\e[1~' 'beginning-of-line'
+	bindkey $'\e[4~' 'end-of-line'
+	bindkey $'\e[1;5C' 'forward-word'
+	bindkey $'\e[1;5D' 'backward-word'
+	bindkey $'\e[1;3C' 'forward-word'
+	bindkey $'\e[1;3D' 'backward-word'
+	bindkey $'\e[3;5~' 'kill-word'
 	_insert_grep_rHniI() {
 		local pos=$CURSOR
 		LBUFFER+=$'"grep "" * --color -rHniI|grep -v ^tags|grep -v ^cscope'
-		CURSOR=$(( pos + 7 ))
+		CURSOR=$(( pos + 6 ))
 	}
 	zle -N _insert_grep_rHniI
 	bindkey $'\C-ga' _insert_grep_rHniI
@@ -61,7 +78,7 @@ if [[ $- == *i* ]]; then
 	_insert_grep_rHnIC2() {
 		local pos=$CURSOR
 		LBUFFER+=$'"grep "" * --color -rHnIC2'
-		CURSOR=$(( pos + 7 ))
+		CURSOR=$(( pos + 6 ))
 	}
 	zle -N _insert_grep_rHnIC2
 	bindkey $'\C-g\C-b' _insert_grep_rHnIC2
