@@ -48,16 +48,16 @@ if [[ $- == *i* ]]; then
 	bindkey $'\C-ga' _insert_grep_rHniI
 	bindkey -s $'\C-gc' '"$(!!)"'
 	bindkey -s $'\C-ge' $'"$()\C-b'
-	bindkey -s $'\C-gf' $'"$(fa)'
-	bindkey -s $'\C-gg' $'"$(fb)'
-	bindkey -s $'\C-gh' $'"--help'
-	bindkey -s $'\C-gm' $'"grep mei Makefile'
-	bindkey -s $'\C-gn' $'" 2>&1 > /dev/null'
-	bindkey -s $'\C-gr' $'"$(lf)'
-	bindkey -s $'\C-gt' $'" 2>&1 3>&1 |tee ~/tmp/tee.log '
-	bindkey -s $'\C-gv' $'"--version'
-	bindkey -s $'\C-gz' $'" arch/arm/boot/zImage'
-	bindkey -s $'\C-g\C-a' $'"mgrep.sh '
+	bindkey -s $'\C-gf' '"$(fa)"'
+	bindkey -s $'\C-gg' '"$(fb)"'
+	bindkey -s $'\C-gh' '--help'
+	bindkey -s $'\C-gm' 'grep mei Makefile'
+	bindkey -s $'\C-gn' ' 2>&1 > /dev/null'
+	bindkey -s $'\C-gr' '"$(lf)"'
+	bindkey -s $'\C-gt' ' 2>&1 3>&1 |tee ~/tmp/tee.log '
+	bindkey -s $'\C-gv' '--version'
+	bindkey -s $'\C-gz' ' arch/arm/boot/zImage'
+	bindkey -s $'\C-g\C-a' 'mgrep.sh '
 	_insert_grep_rHnIC2() {
 		local pos=$CURSOR
 		LBUFFER+=$'"grep "" * --color -rHnIC2'
@@ -65,10 +65,10 @@ if [[ $- == *i* ]]; then
 	}
 	zle -N _insert_grep_rHnIC2
 	bindkey $'\C-g\C-b' _insert_grep_rHnIC2
-	bindkey -s $'\C-g\C-f' $'"bcompare \"$(fa)\" \"$(fb)\" &'
-	bindkey -s $'\C-g\C-h' $'"--hard'
-	bindkey -s $'\C-g\C-n' $'"find -name '
-	bindkey -s $'\C-g\e' $'" $()\eOD'
+	bindkey -s $'\C-g\C-f' 'bcompare "$(fa)" "$(fb)" &'
+	bindkey -s $'\C-g\C-h' '--hard'
+	bindkey -s $'\C-g\C-n' 'find -name '
+	bindkey -s $'\C-g\e' $' $()\eOD'
 	bindkey $'\C-o' 'menu-complete'
 fi
 
