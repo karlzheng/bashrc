@@ -273,29 +273,39 @@ function cv()
 function bash_get_keycode()
 {
 	local a;
+	local esc_to=1
+	if [ "${BASH_VERSINFO[0]}" -ge 4 ];then
+		esc_to=0.05
+	fi
 	IFS='' read -srn1 a
     if [ "$a" == $'\x1b' ];then
-        read -sn1 a
-        if [ "$a" == $'\x5b' ];then
-            read -sn1 a
+        read -sn1 -t "$esc_to" a || { echo "esc"; return; }
+        if [ "$a" == $'\x5b' ] || [ "$a" == 'O' ];then
+            read -sn1 -t "$esc_to" a || return
             case "$a" in
                 A)  echo "up";;
                 B)  echo "down";;
                 C)  echo "right";;
                 D)  echo "left";;
             esac
+        else
+            echo "esc"
         fi
     else
         if [ "x$a" == "xq" ] || [ "x$a" == "xQ" ];then
             echo "q"
+		elif [ -z "$a" ];then
+            echo "enter"
+		elif [ "$a" == " " ];then
+            echo "space"
+		elif [ "$a" == $'\x7f' ] || [ "$a" == $'\x08' ];then
+            echo "bspace"
+		elif [ "$a" == $'\x12' ];then
+            echo "ctrl-r"
+		elif [ "$a" == $'\x07' ];then
+            echo "ctrl-g"
         else
-			if [ "x$a" == "x" ];then
-                echo "enter"
-			else
-				if [ "x$a" == "x " ];then
-					echo "space"
-				fi
-            fi
+            printf '%s\n' "$a"
         fi
     fi
 }
@@ -308,58 +318,196 @@ function cd_dir_in_file()
 	else
 		local enter_dir_file="$1"
 	fi
-	local cnt; cnt=$(wc -l ${enter_dir_file} | awk '{print $1}')
+	if [ ! -f "$enter_dir_file" ];then
+		return 0
+	fi
+	local cur_pos=0
+	local key=""
+	local query=""
+	local num_buf=""
+	local in_search=0
+	local do_search=0
+	local search_start=0
+	local search_fail=0
+	local -a the_dirs=()
+	while IFS= read -r file || [ -n "$file" ]; do
+		the_dirs[$cur_pos]="$file"
+		((cur_pos++))
+	done < "$enter_dir_file"
+	local cnt=${#the_dirs[@]}
+	if [ $cnt -eq 0 ];then
+		return 0
+	fi
 	if [ $cnt -eq 1 ];then
-		local enter_dir; enter_dir=$(cat "$enter_dir_file")
-		builtin cd "${enter_dir/\~/${HOME}}" || return
+		builtin cd "${the_dirs[0]/\~/${HOME}}" || return
 		return ;
 	fi
+	local nocase_orig
+	nocase_orig=$(shopt -p nocasematch)
+	shopt -s nocasematch
 	#trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGINT SIGHUP SIGTERM
-	trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGHUP SIGTERM
-	local  cur_pos=0;
-	while read file; do
-		local the_dirs[$cur_pos]="$file"
-		((cur_pos++))
-	done < $enter_dir_file
+	trap 'stty icanon iexten echo echoe echok;printf "\r\033[K\n";break;' SIGHUP SIGTERM
+
 	cur_pos=0;
 	while true;do
 		local enter_dir="${the_dirs[cur_pos]}"
-		printf '%-100s\r' "Enter: ${enter_dir} ?"
+		if [ $in_search -eq 1 ];then
+			if [ $search_fail -eq 1 ];then
+				printf '\r\033[K%-100s' "(failed reverse-i-search)'${query}': ${enter_dir}"
+			else
+				printf '\r\033[K%-100s' "(reverse-i-search)'${query}': ${enter_dir}"
+			fi
+		elif [ -n "$num_buf" ];then
+			case "$num_buf" in
+				*[!0-9]*)
+					printf '\r\033[K%-100s' "Num: ${num_buf} ?"
+					;;
+				*)
+					if [ "$num_buf" -ge 1 ] && [ "$num_buf" -le $cnt ];then
+						printf '\r\033[K%-100s' "Num: ${num_buf} -> ${the_dirs[num_buf-1]} ?"
+					else
+						printf '\r\033[K%-100s' "Num: ${num_buf} (out of range 1-$cnt) ?"
+					fi
+					;;
+			esac
+		else
+			printf '\r\033[K%-100s' "Enter: ${enter_dir} ?"
+		fi
 
-		local key; key=$(bash_get_keycode | tr -d '\r' | tr -d '\n');
+		key=$(bash_get_keycode | tr -d '\r' | tr -d '\n')
+		do_search=0
 
-		case "$key" in
-			"up" | "-up")
-				((cur_pos --));
-				if [ $cur_pos -lt 0 ];then
-					let cur_pos=$cur_pos+$cnt
-				fi
-				;;
-			"down"| "-down" | "space")
-				((cur_pos ++));
-				if [ $cur_pos -ge $cnt ];then
-					let cur_pos=0
-				fi
-				;;
-			"enter" | "ENTER")
-				if [ -d "$(eval echo ${enter_dir/\~/${HOME}})" ];then
-					builtin cd "${enter_dir/\~/${HOME}}" || return
-					break;
+		if [ $in_search -eq 1 ];then
+			case "$key" in
+				"enter" | "ENTER")
+					if [ -d "${enter_dir/\~/${HOME}}" ];then
+						printf '\r\033[K'
+						builtin cd "${enter_dir/\~/${HOME}}"
+						break
+					else
+						printf '\r\033[KNo dir:%s\n' "${enter_dir}"
+					fi
+					;;
+				"esc" | "ctrl-g")
+					in_search=0
+					query=""
+					search_fail=0
+					;;
+				"ctrl-r" | "up")
+					do_search=1
+					search_start=$((cur_pos - 1))
+					;;
+				"bspace")
+					query="${query%?}"
+					do_search=1
+					search_start=$cur_pos
+					;;
+				"space")
+					query="$query "
+					do_search=1
+					search_start=$cur_pos
+					;;
+				*)
+					if [ ${#key} -eq 1 ];then
+						query="$query$key"
+						do_search=1
+						search_start=$cur_pos
+					fi
+					;;
+			esac
+			if [ $do_search -eq 1 ];then
+				local idx=$search_start
+				local tried=0 found=-1
+				while [ $tried -lt $cnt ]; do
+					if [ $idx -lt 0 ];then idx=$((idx + cnt)); fi
+					if [[ "${the_dirs[$idx]}" == *"$query"* ]];then
+						found=$idx
+						break
+					fi
+					((idx--))
+					((tried++))
+				done
+				if [ $found -ge 0 ];then
+					cur_pos=$found
+					search_fail=0
 				else
-					printf "No dir:%-120s\n" "${enter_dir}"
+					search_fail=1
 				fi
-				;;
-			"q"|"Q")
-				printf "%-100s\r" " "
-				break;
-				;;
-			*)
-				echo "anything: $key"
-				;;
-		esac
+			fi
+		else
+			case "$key" in
+				"up" | "-up")
+					num_buf=""
+					((cur_pos --))
+					if [ $cur_pos -lt 0 ];then
+						((cur_pos += cnt))
+					fi
+					;;
+				"down"| "-down" | "space")
+					num_buf=""
+					((cur_pos ++))
+					if [ $cur_pos -ge $cnt ];then
+						cur_pos=0
+					fi
+					;;
+				[0-9])
+					num_buf+="$key"
+					;;
+				"bspace")
+					num_buf="${num_buf%?}"
+					;;
+				"ctrl-r")
+					in_search=1
+					query=""
+					num_buf=""
+					search_fail=0
+					;;
+				"enter" | "ENTER")
+					if [ -n "$num_buf" ];then
+						case "$num_buf" in
+							*[!0-9]*)
+								printf '\r\033[KBad num: %s\n' "$num_buf"
+								num_buf=""
+								continue
+								;;
+						esac
+						if [ "$num_buf" -ge 1 ] && [ "$num_buf" -le $cnt ];then
+							enter_dir="${the_dirs[num_buf-1]}"
+						else
+							printf '\r\033[KOut of range: %s (1-%s)\n' "$num_buf" "$cnt"
+							num_buf=""
+							continue
+						fi
+					fi
+					if [ -d "${enter_dir/\~/${HOME}}" ];then
+						printf '\r\033[K'
+						builtin cd "${enter_dir/\~/${HOME}}"
+						break
+					else
+						printf '\r\033[KNo dir:%s\n' "${enter_dir}"
+					fi
+					;;
+				"q"|"Q")
+					printf '\r\033[K'
+					break
+					;;
+				"ctrl-g")
+					num_buf=""
+					;;
+				"esc")
+					if [ -n "$num_buf" ];then
+						num_buf=""
+					else
+						printf '\r\033[K'
+						break
+					fi
+					;;
+			esac
+		fi
 	done
 	#trap - SIGINT SIGHUP SIGTERM
 	trap - SIGHUP SIGTERM
+	eval "$nocase_orig"
 }
 
 mkdir -p ${HOME}/dev/"${MYUSERNAME}"
