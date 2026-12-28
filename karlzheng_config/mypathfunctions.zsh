@@ -275,12 +275,12 @@ function _read_keycode()
 {
 	REPLY=""
 	local a
-	IFS='' read -s -r -k 1 -u 0 a
+	IFS='' read -s -r -k 1 a
 	[[ "$a" == $'\r' || "$a" == $'\n' ]] && a=""
     if [ "$a" = $'\x1b' ];then
-        read -s -k 1 -u 0 -t 0.05 a || { REPLY="esc"; return; }
-        if [ "$a" = $'\x5b' ];then
-            read -s -k 1 -u 0 -t 0.05 a || return
+        read -s -k 1 -t 0.05 a || { REPLY="esc"; return; }
+        if [ "$a" = $'\x5b' ] || [ "$a" = 'O' ];then
+            read -s -k 1 -t 0.05 a || return
             case "$a" in
                 A)  REPLY="up";;
                 B)  REPLY="down";;
@@ -317,6 +317,7 @@ function cd_dir_in_file()
 		return 0
 	fi
 	local cur_pos=0;
+	local key=""
 	local -a the_dirs=()
 	while IFS= read -r file || [ -n "$file" ]; do
 		the_dirs[$cur_pos]="$file"
@@ -338,7 +339,6 @@ function cd_dir_in_file()
 		local enter_dir="${the_dirs[cur_pos]}"
 		printf '%-100s\r' "Enter: ${enter_dir} ?"
 
-		local key
 		_read_keycode
 		key="$REPLY"
 
