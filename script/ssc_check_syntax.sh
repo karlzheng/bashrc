@@ -63,9 +63,10 @@ fi
 
 # --- pb headers -------------------------------------------------------------------------
 if [ "$LAYOUT" = v11 ]; then
-    # OpenSSC 11 does not ship generated headers; build them from the tree's .proto files on
-    # demand. The nanopb generator is auto-detected when TSL_NANOPB_GEN is unset: from the
-    # protoc-gen-nanopb wrapper (it embeds the generator path), or from the tree itself.
+    # OpenSSC 11 does not ship generated headers; build them from the tree's and customer
+    # stubs' .proto files on demand. The nanopb generator is auto-detected when
+    # TSL_NANOPB_GEN is unset: from the protoc-gen-nanopb wrapper (it embeds the generator
+    # path), or from the tree itself.
     if [ -n "${TSL_NANOPB_GEN:-}" ]; then
         if [ ! -f "$TSL_NANOPB_GEN/proto/nanopb.proto" ]; then
             echo "error: TSL_NANOPB_GEN has no proto/nanopb.proto: $TSL_NANOPB_GEN" >&2
@@ -87,6 +88,10 @@ if [ "$LAYOUT" = v11 ]; then
         done
     fi
     PROTO_FILES=$(find "$TREE" -name '*.proto' | grep -v -E "${TSL_PROTO_EXCLUDE:-qti_gravity}")
+    if [ -d "$HOME/tmp/ssc_stubs" ]; then
+        PROTO_FILES="$PROTO_FILES
+$(find "$HOME/tmp/ssc_stubs" -maxdepth 1 -name '*.proto')"
+    fi
     N_PROTO=$(printf '%s\n' "$PROTO_FILES" | sed '/^$/d' | wc -l | tr -d ' ')
     N_PB=$(ls -1 "$PB_DIR"/*.pb.h 2>/dev/null | wc -l | tr -d ' ')
     if [ "$N_PB" -lt "$N_PROTO" ]; then
@@ -105,6 +110,7 @@ if [ "$LAYOUT" = v11 ]; then
         PROTO_INC=()
         while IFS= read -r d; do PROTO_INC+=(-I"$d"); done <<EOF
 $(find "$TREE" -name '*.proto' -exec dirname {} \; | sort -u)
+$(find "$HOME/tmp/ssc_stubs" -maxdepth 1 -type d 2>/dev/null)
 EOF
         # shellcheck disable=SC2046
 
@@ -155,10 +161,11 @@ else
     echo "warning: pb.h not found - set TSL_NANOPB_INC to the nanopb runtime include dir" >&2
 fi
 
-# --- customer-only header stubs ---------------------------------------------------------
-# Some customer trees (e.g. moto) ship private headers such as mot_util.h that driver
-# packages reference but cannot redistribute. A stub in ~/tmp/ssc_stubs keeps the host
-# syntax check working; it is appended last so a real header in the SSC tree always wins.
+# --- customer-only header and proto stubs -----------------------------------------------
+# Some customer trees (e.g. moto) ship private definitions such as mot_util.h that driver
+# packages reference but cannot redistribute. Stubs in ~/tmp/ssc_stubs keep the host syntax
+# check working; headers are appended last so a real header in the SSC tree always wins,
+# while protos are generated into PB_DIR with the OpenSSC protos above.
 if [ -f "$HOME/tmp/ssc_stubs/mot_util.h" ]; then
     INC+=(-I"$HOME/tmp/ssc_stubs")
 fi
@@ -167,6 +174,9 @@ fi
 # '-D__attribute__(x)=' drops the section attributes used by qurt_sclk.h / qurt_tls.h, which
 # the host assembler cannot represent. CUST_H is mandated by coreapi_variation.h.
 BASE=(-fsyntax-only -std=gnu11 -w '-D__attribute__(x)=' '-DCUST_H="customer.h"')
+if [ -f "$HOME/tmp/ssc_stubs/mot_proximity_recal.pb.h" ]; then
+    BASE+=(-include "$HOME/tmp/ssc_stubs/mot_proximity_recal.pb.h")
+fi
 
 # --- macros from build/*.scons ------------------------------------------------------------
 # Take -D flags from cflags and entries from CPPDEFINES. Items guarded by a positive

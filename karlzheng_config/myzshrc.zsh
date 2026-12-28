@@ -1562,12 +1562,7 @@ function md()
 
 function md2html()
 {
-	if [ $# -lt 1 ]; then
-		echo "usage: md2html <markdown-file> [extra options...]" >&2
-		return 1
-	fi
-	local f="$1"; shift
-	bun "${HOME}/.agents/skills/baoyu-markdown-to-html/scripts/main.ts" "$f" --theme simple --keep-title "$@"
+	/Users/karlzheng/.venvs/python313/bin/python3 /Users/karlzheng/projects/wechat.mp/tools/md2html/md2html.py --theme simple "$@"
 }
 
 function mdt()
