@@ -288,24 +288,40 @@ function bash_get_keycode()
                 C)  echo "right";;
                 D)  echo "left";;
             esac
+        elif [ "$a" == $'\x7f' ] || [ "$a" == $'\x08' ];then
+            echo "meta-bspace"
         else
-            echo "esc"
+            printf 'meta-%s\n' "$a"
         fi
     else
         if [ "x$a" == "xq" ] || [ "x$a" == "xQ" ];then
             echo "q"
-		elif [ -z "$a" ];then
+		elif [ -z "$a" ] || [ "$a" == $'\r' ] || [ "$a" == $'\n' ];then
             echo "enter"
 		elif [ "$a" == " " ];then
             echo "space"
 		elif [ "$a" == $'\x7f' ] || [ "$a" == $'\x08' ];then
             echo "bspace"
-		elif [ "$a" == $'\x12' ];then
-            echo "ctrl-r"
-		elif [ "$a" == $'\x07' ];then
-            echo "ctrl-g"
         else
-            printf '%s\n' "$a"
+            case "$a" in
+                $'\x01') echo "ctrl-a" ;;
+                $'\x02') echo "ctrl-b" ;;
+                $'\x04') echo "ctrl-d" ;;
+                $'\x05') echo "ctrl-e" ;;
+                $'\x06') echo "ctrl-f" ;;
+                $'\x07') echo "ctrl-g" ;;
+                $'\x0b') echo "ctrl-k" ;;
+                $'\x0c') echo "ctrl-l" ;;
+                $'\x0e') echo "ctrl-n" ;;
+                $'\x10') echo "ctrl-p" ;;
+                $'\x11') echo "ctrl-q" ;;
+                $'\x12') echo "ctrl-r" ;;
+                $'\x13') echo "ctrl-s" ;;
+                $'\x15') echo "ctrl-u" ;;
+                $'\x17') echo "ctrl-w" ;;
+                $'\x19') echo "ctrl-y" ;;
+                *) printf '%s\n' "$a" ;;
+            esac
         fi
     fi
 }
@@ -329,6 +345,9 @@ function cd_dir_in_file()
 	local do_search=0
 	local search_start=0
 	local search_fail=0
+	local search_dir=-1
+	local point=0
+	local kill_buf=""
 	local -a the_dirs=()
 	while IFS= read -r file || [ -n "$file" ]; do
 		the_dirs[$cur_pos]="$file"
@@ -345,6 +364,9 @@ function cd_dir_in_file()
 	local nocase_orig
 	nocase_orig=$(shopt -p nocasematch)
 	shopt -s nocasematch
+	local stty_orig
+	stty_orig=$(stty -g 2>/dev/null)
+	[ -n "$stty_orig" ] && stty -ixon -iexten dsusp undef discard undef reprint undef werase undef lnext undef status undef
 	#trap 'stty icanon iexten echo echoe echok;printf "%-100s\r" " ";break;' SIGINT SIGHUP SIGTERM
 	trap 'stty icanon iexten echo echoe echok;printf "\r\033[K\n";break;' SIGHUP SIGTERM
 
@@ -352,36 +374,41 @@ function cd_dir_in_file()
 	while true;do
 		local enter_dir="${the_dirs[cur_pos]}"
 		if [ $in_search -eq 1 ];then
+			local mode_label="reverse-i-search"
+			[ $search_dir -eq 1 ] && mode_label="forward-i-search"
 			if [ $search_fail -eq 1 ];then
-				printf '\r\033[K%-100s' "(failed reverse-i-search)'${query}': ${enter_dir}"
+				printf '\r\033[K%s\033[K' "(failed ${mode_label})'${query}': ${enter_dir}"
 			else
-				printf '\r\033[K%-100s' "(reverse-i-search)'${query}': ${enter_dir}"
+				printf '\r\033[K%s\033[K' "(${mode_label})'${query}': ${enter_dir}"
 			fi
+			local after_len=$(( ${#query} - point + ${#enter_dir} + 3 ))
+			[ $after_len -gt 0 ] && printf '\033[%dD' "$after_len"
 		elif [ -n "$num_buf" ];then
 			case "$num_buf" in
 				*[!0-9]*)
-					printf '\r\033[K%-100s' "Num: ${num_buf} ?"
+					printf '\r\033[K%s\033[K' "Num: ${num_buf} ?"
 					;;
 				*)
 					if [ "$num_buf" -ge 1 ] && [ "$num_buf" -le $cnt ];then
-						printf '\r\033[K%-100s' "Num: ${num_buf} -> ${the_dirs[num_buf-1]} ?"
+						printf '\r\033[K%s\033[K' "Num: ${num_buf} -> ${the_dirs[num_buf-1]} ?"
 					else
-						printf '\r\033[K%-100s' "Num: ${num_buf} (out of range 1-$cnt) ?"
+						printf '\r\033[K%s\033[K' "Num: ${num_buf} (out of range 1-$cnt) ?"
 					fi
 					;;
 			esac
 		else
-			printf '\r\033[K%-100s' "Enter: ${enter_dir} ?"
+			printf '\r\033[K%s\033[K' "Enter: ${enter_dir} ?"
 		fi
 
-		key=$(bash_get_keycode | tr -d '\r' | tr -d '\n')
+		key=$(bash_get_keycode)
+		key="${key//$'\r'/}"
 		do_search=0
 
 		if [ $in_search -eq 1 ];then
 			case "$key" in
 				"enter" | "ENTER")
 					if [ -d "${enter_dir/\~/${HOME}}" ];then
-						printf '\r\033[K'
+						printf '\r\033[K\n'
 						builtin cd "${enter_dir/\~/${HOME}}"
 						break
 					else
@@ -391,25 +418,136 @@ function cd_dir_in_file()
 				"esc" | "ctrl-g")
 					in_search=0
 					query=""
+					point=0
 					search_fail=0
 					;;
-				"ctrl-r" | "up")
+				"ctrl-q")
+					printf '\r\033[K'
+					break
+					;;
+				"ctrl-r" | "up" | "ctrl-p")
+					search_dir=-1
 					do_search=1
 					search_start=$((cur_pos - 1))
 					;;
-				"bspace")
-					query="${query%?}"
+				"ctrl-s" | "down" | "ctrl-n")
+					search_dir=1
 					do_search=1
-					search_start=$cur_pos
+					search_start=$((cur_pos + 1))
+					;;
+				"bspace")
+					if [ $point -gt 0 ];then
+						query="${query:0:$((point - 1))}${query:$point}"
+						((point--))
+						do_search=1
+						search_start=$cur_pos
+					fi
 					;;
 				"space")
-					query="$query "
+					query="${query:0:$point} ${query:$point}"
+					((point++))
 					do_search=1
 					search_start=$cur_pos
 					;;
+				"ctrl-a")
+					point=0
+					;;
+				"ctrl-e")
+					point=${#query}
+					;;
+				"ctrl-b" | "left")
+					[ $point -gt 0 ] && ((point--))
+					;;
+				"ctrl-f" | "right")
+					[ $point -lt ${#query} ] && ((point++))
+					;;
+				"meta-b")
+					while [ $point -gt 0 ] && [[ "${query:$((point - 1)):1}" != [[:alnum:]] ]]; do
+						((point--))
+					done
+					while [ $point -gt 0 ] && [[ "${query:$((point - 1)):1}" == [[:alnum:]] ]]; do
+						((point--))
+					done
+					;;
+				"meta-f")
+					while [ $point -lt ${#query} ] && [[ "${query:$point:1}" != [[:alnum:]] ]]; do
+						((point++))
+					done
+					while [ $point -lt ${#query} ] && [[ "${query:$point:1}" == [[:alnum:]] ]]; do
+						((point++))
+					done
+					;;
+				"ctrl-d")
+					if [ $point -lt ${#query} ];then
+						query="${query:0:$point}${query:$((point + 1))}"
+						do_search=1
+						search_start=$cur_pos
+					fi
+					;;
+				"ctrl-u")
+					if [ $point -gt 0 ];then
+						kill_buf="${query:0:$point}"
+					fi
+					query="${query:$point}"
+					point=0
+					do_search=1
+					search_start=$cur_pos
+					;;
+				"ctrl-k")
+					if [ $point -lt ${#query} ];then
+						kill_buf="${query:$point}"
+						query="${query:0:$point}"
+						do_search=1
+						search_start=$cur_pos
+					fi
+					;;
+				"ctrl-w" | "meta-bspace")
+					local wstart=$point
+					while [ $wstart -gt 0 ] && [ "${query:$((wstart - 1)):1}" = " " ]; do
+						((wstart--))
+					done
+					while [ $wstart -gt 0 ] && [ "${query:$((wstart - 1)):1}" != " " ]; do
+						((wstart--))
+					done
+					if [ $wstart -lt $point ];then
+						kill_buf="${query:$wstart:$((point - wstart))}"
+						query="${query:0:$wstart}${query:$point}"
+						point=$wstart
+						do_search=1
+						search_start=$cur_pos
+					fi
+					;;
+				"meta-d")
+					local wend=$point
+					while [ $wend -lt ${#query} ] && [[ "${query:$wend:1}" != [[:alnum:]] ]]; do
+						((wend++))
+					done
+					while [ $wend -lt ${#query} ] && [[ "${query:$wend:1}" == [[:alnum:]] ]]; do
+						((wend++))
+					done
+					if [ $wend -gt $point ];then
+						kill_buf="${query:$point:$((wend - point))}"
+						query="${query:0:$point}${query:$wend}"
+						do_search=1
+						search_start=$cur_pos
+					fi
+					;;
+				"ctrl-y")
+					if [ -n "$kill_buf" ];then
+						query="${query:0:$point}${kill_buf}${query:$point}"
+						((point += ${#kill_buf}))
+						do_search=1
+						search_start=$cur_pos
+					fi
+					;;
+				"ctrl-l")
+					printf '\033[2J\033[H'
+					cat -n "$enter_dir_file"
+					;;
 				*)
-					if [ ${#key} -eq 1 ];then
-						query="$query$key"
+					if [ ${#key} -eq 1 ] && [[ "$key" != [[:cntrl:]] ]];then
+						query="${query:0:$point}$key${query:$point}"
+						((point++))
 						do_search=1
 						search_start=$cur_pos
 					fi
@@ -420,11 +558,16 @@ function cd_dir_in_file()
 				local tried=0 found=-1
 				while [ $tried -lt $cnt ]; do
 					if [ $idx -lt 0 ];then idx=$((idx + cnt)); fi
+					if [ $idx -ge $cnt ];then idx=$((idx - cnt)); fi
 					if [[ "${the_dirs[$idx]}" == *"$query"* ]];then
 						found=$idx
 						break
 					fi
-					((idx--))
+					if [ $search_dir -eq 1 ];then
+						((idx++))
+					else
+						((idx--))
+					fi
 					((tried++))
 				done
 				if [ $found -ge 0 ];then
@@ -436,14 +579,14 @@ function cd_dir_in_file()
 			fi
 		else
 			case "$key" in
-				"up" | "-up")
+				"up" | "-up" | "ctrl-p")
 					num_buf=""
 					((cur_pos --))
 					if [ $cur_pos -lt 0 ];then
 						((cur_pos += cnt))
 					fi
 					;;
-				"down"| "-down" | "space")
+				"down"| "-down" | "space" | "ctrl-n")
 					num_buf=""
 					((cur_pos ++))
 					if [ $cur_pos -ge $cnt ];then
@@ -456,11 +599,37 @@ function cd_dir_in_file()
 				"bspace")
 					num_buf="${num_buf%?}"
 					;;
-				"ctrl-r")
+				"ctrl-u" | "ctrl-k")
+					[ -n "$num_buf" ] && kill_buf="$num_buf"
+					num_buf=""
+					;;
+				"ctrl-y")
+					case "$kill_buf" in
+						*[!0-9]*) ;;
+						*) num_buf+="$kill_buf" ;;
+					esac
+					;;
+				"ctrl-l")
+					printf '\033[2J\033[H'
+					cat -n "$enter_dir_file"
+					;;
+				"ctrl-d")
+					if [ -z "$num_buf" ];then
+						printf '\r\033[K'
+						break
+					fi
+					;;
+				"ctrl-r" | "ctrl-s")
 					in_search=1
 					query=""
+					point=0
 					num_buf=""
 					search_fail=0
+					if [ "$key" = "ctrl-s" ];then
+						search_dir=1
+					else
+						search_dir=-1
+					fi
 					;;
 				"enter" | "ENTER")
 					if [ -n "$num_buf" ];then
@@ -480,14 +649,14 @@ function cd_dir_in_file()
 						fi
 					fi
 					if [ -d "${enter_dir/\~/${HOME}}" ];then
-						printf '\r\033[K'
+						printf '\r\033[K\n'
 						builtin cd "${enter_dir/\~/${HOME}}"
 						break
 					else
 						printf '\r\033[KNo dir:%s\n' "${enter_dir}"
 					fi
 					;;
-				"q"|"Q")
+				"q" | "Q" | "ctrl-q")
 					printf '\r\033[K'
 					break
 					;;
@@ -505,6 +674,7 @@ function cd_dir_in_file()
 			esac
 		fi
 	done
+	[ -n "$stty_orig" ] && stty "$stty_orig"
 	#trap - SIGINT SIGHUP SIGTERM
 	trap - SIGHUP SIGTERM
 	eval "$nocase_orig"
