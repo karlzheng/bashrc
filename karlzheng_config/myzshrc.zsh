@@ -43,6 +43,15 @@ if [[ $- == *i* ]]; then
 	zle -N edit-command-line
 	bindkey $'\C-x\C-e' edit-command-line
 	bindkey $'\C-u' 'backward-kill-line'
+	_unix_word_rubout() {
+		setopt localoptions extendedglob
+		LBUFFER="${LBUFFER%%[[:space:]]#}"
+		LBUFFER="${LBUFFER%%[^[:space:]]##}"
+		LBUFFER="${LBUFFER%%[[:space:]]#}"
+		CURSOR=${#LBUFFER}
+	}
+	zle -N _unix_word_rubout
+	bindkey $'\C-w' _unix_word_rubout
 	bindkey $'\C-q' 'quoted-insert'
 	bindkey $'\e#' 'pound-insert'
 	bindkey $'\e[F' 'end-of-line'
