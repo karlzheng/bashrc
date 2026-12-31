@@ -12,7 +12,8 @@
 #   ssc_check_syntax.sh <dir> [extra .c ...]
 #
 # When <dir> is a driver package root, its hexagon/ (C), pb/ (proto) and registry/ (JSON)
-# subdirectories are checked as well. -D macros are read from build/*.scons (cflags and
+# subdirectories are checked as well. Driver-local directories containing *.h files are
+# added to the include path. -D macros are read from build/*.scons (cflags and
 # CPPDEFINES); EXTRA_DEFS can still override them.
 #
 # Environment:
@@ -170,6 +171,12 @@ if [ -f "$HOME/tmp/ssc_stubs/mot_util.h" ]; then
     INC+=(-I"$HOME/tmp/ssc_stubs")
 fi
 
+# --- driver-local header dirs -------------------------------------------------------------
+DRV_INC=()
+while IFS= read -r d; do
+    [ -n "$d" ] && DRV_INC+=(-I"$d")
+done < <(find "$DRV" -name '*.h' -exec dirname {} \; 2>/dev/null | sort -u)
+
 # --- common flags -----------------------------------------------------------------------
 # '-D__attribute__(x)=' drops the section attributes used by qurt_sclk.h / qurt_tls.h, which
 # the host assembler cannot represent. CUST_H is mandated by coreapi_variation.h.
@@ -301,14 +308,14 @@ run_clang() {  # $1 = dir, remaining args = .c files relative to that dir
         base=$(basename "$f" .c)
         # shellcheck disable=SC2086
 
-        out=$(cd "$dir" && clang "${BASE[@]}" "${SCONS_DEFS[@]}" -I. "${INC[@]}" -D__FILENAME__="\"$base.c\"" ${EXTRA_DEFS:-} "$f" 2>&1)
+        out=$(cd "$dir" && clang "${BASE[@]}" "${SCONS_DEFS[@]}" -I. "${INC[@]}" "${DRV_INC[@]}" -D__FILENAME__="\"$base.c\"" ${EXTRA_DEFS:-} "$f" 2>&1)
         label="OK"
         if echo "$out" | grep -q "error:"; then
             # OpenSSC 8 baselines lack SNS_STD_SENSOR_ATTRID_SERIAL_NUM; the driver can opt out.
             if echo "$out" | grep -q "SNS_STD_SENSOR_ATTRID_SERIAL_NUM"; then
                 # shellcheck disable=SC2086
 
-                out=$(cd "$dir" && clang "${BASE[@]}" "${SCONS_DEFS[@]}" -I. "${INC[@]}" -DTSL2542_DISABLE_PUBLISH_ATTRID_SERIAL_NUM \
+                out=$(cd "$dir" && clang "${BASE[@]}" "${SCONS_DEFS[@]}" -I. "${INC[@]}" "${DRV_INC[@]}" -DTSL2542_DISABLE_PUBLISH_ATTRID_SERIAL_NUM \
                           -D__FILENAME__="\"$base.c\"" ${EXTRA_DEFS:-} "$f" 2>&1)
                 label="OK (opt-out: TSL2542_DISABLE_PUBLISH_ATTRID_SERIAL_NUM)"
             fi
