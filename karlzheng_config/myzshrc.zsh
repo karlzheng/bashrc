@@ -8,6 +8,7 @@ fi
 # bash-compatible shell options for ported functions
 setopt KSH_ARRAYS SH_WORD_SPLIT NO_NOMATCH NO_EQUALS INTERACTIVE_COMMENTS EXTENDED_GLOB
 setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_SAVE_NO_DUPS HIST_SAVE_BY_COPY APPEND_HISTORY
+setopt RM_STAR_SILENT
 export SHELL_SESSION_HISTORY=0
 export SHELL_SESSIONS_DISABLE=1
 autoload -Uz add-zsh-hook
@@ -1923,8 +1924,30 @@ function release_memory()
 	sudo su -c "echo 3 > /proc/sys/vm/drop_caches"
 }
 
+typeset -g __RM_STAR_CONFIRM=0
+__rm_star_confirm_preexec()
+{
+	__RM_STAR_CONFIRM=0
+	if [[ "$1" == (rm|*[\;\|\&[:space:]]rm)[[:space:]]*'*'* ]]; then
+		__RM_STAR_CONFIRM=1
+	fi
+}
+add-zsh-hook preexec __rm_star_confirm_preexec
+
 function rm()
 {
+	if [[ "${__RM_STAR_CONFIRM}" == 1 ]]; then
+		__RM_STAR_CONFIRM=0
+		if [[ -t 0 ]]; then
+			local reply
+			printf 'zsh: sure you want to delete all %s items in %s [yn]? ' "$#" "$PWD"
+			read -r reply
+			if [[ -n "$reply" && "$reply" != [yY] ]]; then
+				echo "Cancel rm"
+				return 1
+			fi
+		fi
+	fi
 	local IFS=$'\n'
 	[ -d ${HOME}/.trash ] || mkdir ${HOME}/.trash
 	while [ "x$1" != x ];do
